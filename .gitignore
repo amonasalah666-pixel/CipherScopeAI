@@ -1,0 +1,15 @@
+﻿.venv/
+venv/
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+ai_security/phishing_email.csv

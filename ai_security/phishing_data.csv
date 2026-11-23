@@ -1,0 +1,22 @@
+
+message,label
+"Congratulations! You won a free prize. Click here now!",phishing
+"Your bank account is blocked. Verify your password immediately.",phishing
+"Urgent! Confirm your account details at this link.",phishing
+"You have won a gift card. Claim your reward now.",phishing
+"Your package is delayed. Pay a fee using this link.",phishing
+"Your account will be suspended. Login to restore access.",phishing
+"Update your payment information immediately to avoid closure.",phishing
+"Unusual activity detected. Verify your identity now.",phishing
+"Click this link to receive your free reward.",phishing
+"Your password expires today. Confirm your credentials.",phishing
+"Hi, are we still meeting for lunch tomorrow?",legitimate
+"Please find the lecture slides attached.",legitimate
+"The team meeting starts at 10 AM.",legitimate
+"Thank you for your help with the project.",legitimate
+"Your assignment deadline is next Monday.",legitimate
+"Can you send me the report when you have time?",legitimate
+"The university library closes at 5 PM today.",legitimate
+"Your appointment is confirmed for Thursday.",legitimate
+"Here are the notes from today's lecture.",legitimate
+"Let me know when you arrive safely.",legitimate

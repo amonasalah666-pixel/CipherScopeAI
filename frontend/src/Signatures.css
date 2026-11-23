@@ -1,0 +1,170 @@
+﻿.signature-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px 0;
+  color: #e5eaf2;
+}
+
+.signature-intro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.06);
+  color: #4ade80;
+}
+
+.signature-intro strong {
+  display: block;
+  color: #e5eaf2;
+  margin-bottom: 5px;
+}
+
+.signature-intro p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.signature-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.signature-field label {
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.signature-field textarea,
+.signature-field select,
+.signature-field input,
+.signature-workspace select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #293548;
+  border-radius: 9px;
+  outline: none;
+  background: #111c2d;
+  color: #e5eaf2;
+  font: inherit;
+  transition: border-color 0.2s ease;
+}
+
+.signature-field textarea {
+  min-height: 105px;
+  resize: vertical;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}
+
+.signature-field textarea:focus,
+.signature-workspace select:focus {
+  border-color: #22c55e;
+}
+
+.signature-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: fit-content;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #16a34a;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.signature-primary:hover:not(:disabled) {
+  background: #15803d;
+  transform: translateY(-1px);
+}
+
+.signature-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.signature-key-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.signature-field button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 7px 11px;
+  border: 1px solid #334155;
+  border-radius: 7px;
+  background: #1e293b;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.signature-field button:hover {
+  border-color: #22c55e;
+  color: #4ade80;
+}
+
+.signature-divider {
+  height: 1px;
+  width: 100%;
+  background: #293548;
+  margin: 5px 0;
+}
+
+.signature-workspace h4 {
+  margin: 0;
+  color: #f1f5f9;
+}
+
+.signature-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.signature-result.valid {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.signature-result.invalid {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.signature-status {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .signature-key-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .signature-primary {
+    width: 100%;
+  }
+}

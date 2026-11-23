@@ -1,0 +1,271 @@
+
+from pathlib import Path
+import pandas as pd
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.pipeline import Pipeline
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.svm import LinearSVC
+
+
+DATA_PATH = Path(__file__).with_name("phishing_email.csv")
+
+
+def load_data():
+    data = pd.read_csv(DATA_PATH, low_memory=False)
+
+    required_columns = ["text_combined", "label"]
+
+    for column in required_columns:
+        if column not in data.columns:
+            raise ValueError(f"Missing column: {column}")
+
+    data = data.dropna(subset=required_columns).copy()
+
+    data["text_combined"] = data["text_combined"].astype(str)
+    data["label"] = pd.to_numeric(data["label"], errors="coerce")
+
+    data = data.dropna(subset=["label"])
+    data["label"] = data["label"].astype(int)
+
+    # 0 = Legitimate, 1 = Phishing/Spam
+    data["label"] = data["label"].map({
+        0: "legitimate",
+        1: "phishing"
+    })
+
+    data = data.dropna(subset=["label"])
+
+    if data["label"].nunique() != 2:
+        raise ValueError("Both classes are required.")
+
+    print("Dataset loaded successfully!")
+    print("Total emails:", len(data))
+    print(data["label"].value_counts())
+
+    return data
+
+
+def build_models():
+    return {
+        "Logistic Regression": LogisticRegression(max_iter=1000),
+        "Naive Bayes": MultinomialNB(),
+        "Linear SVM": LinearSVC()
+    }
+
+
+def train_and_evaluate():
+    data = load_data()
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        data["text_combined"],
+        data["label"],
+        test_size=0.30,
+        random_state=42,
+        stratify=data["label"]
+    )
+
+    results = []
+    trained_models = {}
+
+    for name, classifier in build_models().items():
+
+        print(f"Training {name}...")
+
+        model = Pipeline([
+            ("tfidf", TfidfVectorizer(
+                ngram_range=(1, 2),
+                max_features=50000,
+                min_df=2,
+                sublinear_tf=True
+            )),
+            ("classifier", classifier)
+        ])
+
+        model.fit(X_train, y_train)
+        predictions = model.predict(X_test)
+        cm = confusion_matrix(
+            y_test,
+            predictions,
+            labels=["legitimate", "phishing"]
+        )
+
+        tn, fp, fn, tp = cm.ravel()
+
+        results.append({
+            "Model": name,
+            "Accuracy": round(
+                accuracy_score(y_test, predictions), 4
+            ),
+            "Precision": round(
+                precision_score(
+                    y_test, predictions,
+                    pos_label="phishing",
+                    zero_division=0
+                ), 4
+            ),
+            "Recall": round(
+                recall_score(
+                    y_test, predictions,
+                    pos_label="phishing",
+                    zero_division=0
+                ), 4
+            ),
+            "F1 Score": round(
+                f1_score(
+                    y_test, predictions,
+                    pos_label="phishing",
+                    zero_division=0
+                ), 4
+            ),
+            "True Negative": int(tn),
+            "False Positive": int(fp),
+            "False Negative": int(fn),
+            "True Positive": int(tp)
+        })
+
+        trained_models[name] = model
+
+    return trained_models, pd.DataFrame(results)
+
+
+def train_model():
+    models, results = train_and_evaluate()
+
+    print("\nMODEL COMPARISON")
+    print(results.to_string(index=False))
+
+    return models["Logistic Regression"]
+
+import math
+
+
+def explain_message(model, message, top_n=8):
+    """
+    Explain the prediction using the contribution
+    of individual words in the message.
+    """
+
+    vectorizer = model.named_steps["tfidf"]
+    classifier = model.named_steps["classifier"]
+
+    message_vector = vectorizer.transform([message])
+    feature_names = vectorizer.get_feature_names_out()
+
+    if hasattr(classifier, "coef_"):
+        # Logistic Regression or Linear SVM
+        weights = classifier.coef_[0]
+
+        if classifier.classes_[1] != "phishing":
+            weights = -weights
+
+    elif hasattr(classifier, "feature_log_prob_"):
+        # Naive Bayes
+        classes = list(classifier.classes_)
+        phishing_index = classes.index("phishing")
+        legitimate_index = classes.index("legitimate")
+
+        weights = (
+            classifier.feature_log_prob_[phishing_index]
+            - classifier.feature_log_prob_[legitimate_index]
+        )
+
+    else:
+        return {
+            "phishing_indicators": [],
+            "legitimate_indicators": []
+        }
+
+    contributions = message_vector.toarray()[0] * weights
+
+    phishing_terms = []
+    legitimate_terms = []
+
+    for index, contribution in enumerate(contributions):
+
+        if contribution > 0:
+            phishing_terms.append({
+                "word": feature_names[index],
+                "impact": round(float(contribution), 4)
+            })
+
+        elif contribution < 0:
+            legitimate_terms.append({
+                "word": feature_names[index],
+                "impact": round(float(abs(contribution)), 4)
+            })
+
+    phishing_terms.sort(
+        key=lambda item: item["impact"],
+        reverse=True
+    )
+
+    legitimate_terms.sort(
+        key=lambda item: item["impact"],
+        reverse=True
+    )
+
+    return {
+        "phishing_indicators": phishing_terms[:top_n],
+        "legitimate_indicators": legitimate_terms[:top_n]
+    }
+
+
+def predict_message(model, message):
+
+    if not isinstance(message, str) or not message.strip():
+        raise ValueError("Please enter a valid message.")
+
+    prediction = model.predict([message])[0]
+
+    classifier = model.named_steps["classifier"]
+
+    if hasattr(classifier, "predict_proba"):
+
+        probabilities = model.predict_proba([message])[0]
+        classes = classifier.classes_
+
+        scores = dict(zip(classes, probabilities))
+        phishing_score = float(scores.get("phishing", 0))
+
+    elif hasattr(classifier, "decision_function"):
+
+        decision = float(model.decision_function([message])[0])
+
+        decision = max(-500, min(500, decision))
+        raw_score = 1 / (1 + math.exp(-decision))
+
+        classes = classifier.classes_
+
+        if classes[1] == "phishing":
+            phishing_score = raw_score
+        else:
+            phishing_score = 1 - raw_score
+
+    else:
+        phishing_score = 0.0
+
+    explanation = explain_message(model, message)
+
+    return {
+        "result": (
+            "Potential Phishing"
+            if prediction == "phishing"
+            else "Likely Legitimate"
+        ),
+        "predicted_label": prediction,
+        "phishing_score": round(phishing_score, 3),
+        "explanation": explanation
+    }
+
+

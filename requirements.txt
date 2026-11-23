@@ -1,0 +1,7 @@
+streamlit
+cryptography
+pandas
+scikit-learn
+numpy
+argon2-cffi
+pycryptodome
