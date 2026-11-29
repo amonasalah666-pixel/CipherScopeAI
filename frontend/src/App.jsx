@@ -1,4 +1,18 @@
-﻿import { useEffect, useState } from 'react';
+
+import { useEffect, useState } from 'react';
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  LineChart,
+  Line,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import {
   ShieldCheck,
@@ -9,39 +23,44 @@ import {
   KeyRound,
   FileSearch,
   Settings,
-  Bell,
-  Search,
   Activity,
   ShieldAlert,
   Fingerprint,
   ArrowUpRight,
   ChevronDown,
+  ScanSearch,
 } from "lucide-react";
 
 import "./App.css";
+import DashboardOverview from "./DashboardOverview";
 import ModernCrypto from "./ModernCrypto";
 import Signatures from "./Signatures";
 import PasswordSecurity from "./PasswordSecurity";
 import PhishingDetector from "./PhishingDetector";
 import URLDetector from "./URLDetector";
 import Hashing from "./Hashing";
+import CryptanalysisLab from "./CryptanalysisLab";
+import AIPerformanceLab from "./AIPerformanceLab";
 
 const navigation = [
-  { label: "Overview", icon: LayoutDashboard, active: true },
+  { label: "Dashboard", icon: LayoutDashboard, active: true },
   { label: "Classical Cryptography", icon: LockKeyhole },
+  { label: "Cryptanalysis Lab", icon: ScanSearch },
   { label: "Modern Cryptography", icon: KeyRound },
   { label: "AI Phishing Detector", icon: BrainCircuit },
+  { label: "AI Performance Lab", icon: Activity },
   { label: "Malicious URL Detection", icon: Globe },
   { label: "Password Security", icon: Fingerprint },
   { label: "Hashing & Signatures", icon: FileSearch },
 ];
 
 function App() {
-  const [activePage, setActivePage] = useState("Overview");
+  const [activePage, setActivePage] = useState("Dashboard");
   const [backendStatus, setBackendStatus] = useState("Checking...");
   const [aiStatus, setAiStatus] = useState("Checking...");
   const [cryptoText, setCryptoText] = useState("");
   const [cryptoShift, setCryptoShift] = useState(3);
+  const [multiplicativeKey, setMultiplicativeKey] = useState(5);
   const [cryptoAlgorithm, setCryptoAlgorithm] = useState("caesar");
   const [cryptoKey, setCryptoKey] = useState("LEMON");
   const [affineA, setAffineA] = useState(7);
@@ -52,6 +71,233 @@ function App() {
   const [cryptoResult, setCryptoResult] = useState("");
   const [cryptoError, setCryptoError] = useState("");
   const [cryptoLoading, setCryptoLoading] = useState(false);
+  const [recentActivity, setRecentActivity] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("cipherScopeRecentActivity") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  const [usageCounts, setUsageCounts] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("cipherScopeUsageCounts") || "{}");
+    } catch {
+      return {};
+    }
+  });
+
+  const [usageHistory, setUsageHistory] = useState(() => {
+    try {
+      const version = localStorage.getItem("cipherScopeUsageHistoryVersion");
+
+      if (version !== "2") {
+        localStorage.setItem("cipherScopeUsageHistoryVersion", "2");
+        localStorage.setItem("cipherScopeUsageHistory", "[]");
+        return [];
+      }
+
+      return JSON.parse(
+        localStorage.getItem("cipherScopeUsageHistory") || "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+const usageCategories = [
+    "Classical Cryptography",
+    "Modern Cryptography",
+    "AI Phishing Detector",
+    "Malicious URL Detection",
+    "Password Security",
+    "Hashing & Signatures",
+    "Security Tools",
+  ];
+
+  const maxUsage = Math.max(
+    1,
+    ...usageCategories.map((category) => usageCounts[category] || 0)
+  );
+  const totalOperations = Object.values(usageCounts).reduce(
+    (sum, count) => sum + count,
+    0
+  );
+
+  const mostUsedTool = usageCategories
+    .map((category) => ({
+      name: category,
+      value: usageCounts[category] || 0,
+    }))
+    .sort((a, b) => b.value - a.value)[0];
+
+  const pieData = usageCategories
+    .map((category) => ({
+      name: category,
+      value: usageCounts[category] || 0,
+    }))
+    .filter((item) => item.value > 0);
+
+  const chartColors = [
+    "#3b82f6",
+    "#14b8a6",
+    "#a78bfa",
+    "#f59e0b",
+    "#ec4899",
+    "#06b6d4",
+    "#64748b",
+  ];
+
+  const activityByDay = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+
+    const nextDate = new Date(date);
+    nextDate.setDate(nextDate.getDate() + 1);
+
+    const count = usageHistory.filter((item) => {
+      const itemDate = new Date(item.time);
+      return itemDate >= date && itemDate < nextDate;
+    }).length;
+
+    return {
+      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+      operations: count,
+    };
+  });
+  const addActivity = (title, category) => {
+    setUsageCounts((previous) => {
+      const updated = {
+        ...previous,
+        [category]: (previous[category] || 0) + 1,
+      };
+
+      try {
+        localStorage.setItem("cipherScopeUsageCounts", JSON.stringify(updated));
+      } catch (error) {
+        console.error("Could not save usage statistics:", error);
+      }
+
+      return updated;
+    });
+    const entry = {
+      id: Date.now() + Math.random(),
+      title,
+      category,
+      time: new Date().toISOString(),
+    };
+
+    setUsageHistory((previous) => {
+      const updated = [...previous, entry].slice(-10000);
+      try {
+        localStorage.setItem(
+          "cipherScopeUsageHistory",
+          JSON.stringify(updated)
+        );
+      } catch (error) {
+        console.error("Could not save usage history:", error);
+      }
+      return updated;
+    });
+    setRecentActivity((previous) => {
+      const updated = [entry, ...previous].slice(0, 6);
+      try {
+        localStorage.setItem("cipherScopeRecentActivity", JSON.stringify(updated));
+      } catch (error) {
+        console.error("Could not save activity:", error);
+      }
+      return updated;
+    });
+  };
+
+  useEffect(() => {
+    const handleActivity = (event) => {
+      const { title, category } = event.detail || {};
+      if (title && category) addActivity(title, category);
+    };
+
+    window.addEventListener("cipherScopeActivity", handleActivity);
+
+    const originalFetch = window.fetch.bind(window);
+
+    window.fetch = async (...args) => {
+      const response = await originalFetch(...args);
+
+      try {
+        const requestUrl = typeof args[0] === "string" ? args[0] : args[0]?.url;
+        const url = new URL(requestUrl, window.location.origin);
+        const method = (args[1]?.method || "GET").toUpperCase();
+
+        if (
+          url.origin === "http://127.0.0.1:8000" &&
+          response.ok &&
+          method !== "GET" &&
+          !/health|\/$/.test(url.pathname)
+        ) {
+          const path = url.pathname.toLowerCase();
+const segments = path.split("/").filter(Boolean);
+
+const formatTitle = (value) =>
+  value
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+
+let title = "Security Operation";
+let category = "Security Tools";
+
+if (path.startsWith("/api/classical/")) {
+  title = formatTitle(segments[2]);
+  category = "Classical Cryptography";
+}
+else if (path.startsWith("/api/modern/")) {
+  const section = segments[2];
+  const action = segments[3];
+
+  if (section === "signatures") {
+    title = `${formatTitle(segments[3])} ${formatTitle(segments[4])}`.trim();
+    category = "Hashing & Signatures";
+  } else if (section === "hash") {
+    title = `${formatTitle(segments[3])} Hash`;
+    category = "Hashing & Signatures";
+  } else if (section === "password") {
+    title = `Password ${formatTitle(segments[3])}`;
+    category = "Password Security";
+  } else if (section === "ecdh") {
+    title = `ECDH ${formatTitle(action)}`;
+    category = "Modern Cryptography";
+  } else {
+    title = `${formatTitle(section)} ${formatTitle(action || "Operation")}`;
+    category = "Modern Cryptography";
+  }
+}
+else if (path.startsWith("/api/security/phishing/")) {
+  title = "Phishing Analysis";
+  category = "AI Phishing Detector";
+}
+else if (path.startsWith("/api/security/url/")) {
+  title = "URL Analysis";
+  category = "Malicious URL Detection";
+}
+
+window.dispatchEvent(
+  new CustomEvent("cipherScopeActivity", {
+    detail: { title, category }
+  })
+);
+        }
+      } catch (error) {
+        console.error("Activity tracking error:", error);
+      }
+
+      return response;
+    };
+
+    return () => {
+      window.removeEventListener("cipherScopeActivity", handleActivity);
+      window.fetch = originalFetch;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,11 +360,21 @@ function App() {
       return;
     }
 
+    if (cryptoAlgorithm === "multiplicative") {
+      const validKeys = [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25];
+      if (!validKeys.includes(Number(multiplicativeKey))) {
+        setCryptoError("Invalid key. Choose a value coprime with 26: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, or 25.");
+        return;
+      }
+    }
+
     setCryptoLoading(true);
 
     try {
       const endpoints = {
         caesar: "caesar",
+        additive: "additive",
+        multiplicative: "multiplicative",
         vigenere: "vigenere",
         playfair: "playfair",
         affine: "affine",
@@ -130,8 +386,15 @@ function App() {
 
       const payload = { text: cryptoText };
 
-      if (cryptoAlgorithm === "caesar") {
+      if (["caesar", "additive"].includes(cryptoAlgorithm)) {
         payload.shift = Number(cryptoShift);
+        if (cryptoAlgorithm === "additive") {
+          payload.key = Number(cryptoShift);
+          delete payload.shift;
+        }
+        payload.operation = cryptoOperation;
+      } else if (cryptoAlgorithm === "multiplicative") {
+        payload.key = Number(multiplicativeKey);
         payload.operation = cryptoOperation;
       } else if (["vigenere", "playfair"].includes(cryptoAlgorithm)) {
         payload.key = cryptoKey;
@@ -215,10 +478,14 @@ function App() {
         </nav>
 
         <div className="sidebar-bottom">
-          <button className="nav-item">
+          <button
+            className={`nav-item ${activePage === "Settings" ? "active" : ""}`}
+            onClick={() => setActivePage("Settings")}
+          >
             <Settings size={18} />
             <span>Settings</span>
           </button>
+
           <div className="system-status">
             <span className="status-dot"></span>
             <div>
@@ -231,13 +498,11 @@ function App() {
 
       <main className="main-content">
         <header className="topbar">
-          <div className="breadcrumb">Workspace <span>/</span> Overview</div>
+          <div className="breadcrumb">
+            Workspace <span>/</span> {activePage}
+          </div>
+
           <div className="topbar-actions">
-            <button className="icon-button"><Search size={19} /></button>
-            <button className="icon-button notification">
-              <Bell size={19} />
-              <i></i>
-            </button>
             <div className="profile">
               <div className="avatar">CS</div>
               <div className="profile-info">
@@ -252,121 +517,69 @@ function App() {
         <section className="dashboard">
           <div className="welcome-row">
             <div>
-              <div className="eyebrow"><span></span> SECURITY CONTROL CENTER</div>
-              <h1>{activePage === "Overview" ? "Security Overview" : activePage}</h1>
-              <p>Monitor your cryptographic tools and AI-powered security systems.</p>
+              <div className="eyebrow"><span></span> CIPHERSCOPE AI | SECURITY PLATFORM</div>
+              <h1>{activePage === "Dashboard" ? "Security Dashboard" : activePage}</h1>
+              <p>A unified workspace for cryptographic operations and AI-powered threat detection.</p>
             </div>
             <div className="date-label"><Activity size={16} /> Live Dashboard</div>
           </div>
+          {activePage === "Dashboard" && (
+            <DashboardOverview
+              totalOperations={totalOperations}
+              mostUsedTool={mostUsedTool}
+              pieData={pieData}
+              chartColors={chartColors}
+              activityByDay={activityByDay}
+              recentActivity={recentActivity}
+              setActivePage={setActivePage}
+            />
+          )}
 
-          {activePage === "Overview" && (
-          <>
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>Security Status</span>
-                <div className="stat-icon green"><ShieldCheck size={20} /></div>
-              </div>
-              <h2>Protected</h2>
-              <div className="stat-foot"><span className="live-dot"></span> Platform status</div>
+
+          {activePage === "All Security Tools" && (
+            <div className="classical-workspace">
+              <section className="panel tools-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h3>All Security Tools</h3>
+                    <p>Choose a security module to open</p>
+                  </div>
+                  <button className="text-button" onClick={() => setActivePage("Dashboard")}>
+                    Back to Dashboard
+                  </button>
+                </div>
+
+                <div className="tool-list">
+                  {[
+                    { label: "Dashboard", description: "Return to the security dashboard", icon: LayoutDashboard, color: "green" },
+                    { label: "Classical Cryptography", description: "Caesar, Vigenere, Playfair, Affine, Hill and more", icon: LockKeyhole, color: "blue" },
+                    { label: "Modern Cryptography", description: "Modern encryption and key exchange tools", icon: KeyRound, color: "blue" },
+                    { label: "AI Phishing Detector", description: "Analyze suspicious email content", icon: BrainCircuit, color: "purple" },
+                    { label: "Malicious URL Detection", description: "Inspect potentially harmful links", icon: Globe, color: "green" },
+                    { label: "Password Security", description: "Evaluate password strength", icon: Fingerprint, color: "orange" },
+                    { label: "Hashing & Signatures", description: "Generate hashes and verify digital signatures", icon: FileSearch, color: "blue" },
+                  ].map((tool) => {
+                    const Icon = tool.icon;
+                    return (
+                      <button
+                        type="button"
+                        className="tool-row"
+                        key={tool.label}
+                        onClick={() => setActivePage(tool.label)}
+                        style={{ width: "100%", border: 0, textAlign: "left", color: "inherit", font: "inherit", cursor: "pointer", background: "transparent" }}
+                      >
+                        <div className={`tool-icon ${tool.color}`}><Icon /></div>
+                        <div className="tool-copy">
+                          <strong>{tool.label}</strong>
+                          <small>{tool.description}</small>
+                        </div>
+                        <ArrowUpRight className="tool-arrow" size={17} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             </div>
-
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>Crypto Algorithms</span>
-                <div className="stat-icon blue"><LockKeyhole size={20} /></div>
-              </div>
-              <h2>15+</h2>
-              <div className="stat-foot">Classical & modern tools</div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>AI Security Modules</span>
-                <div className="stat-icon purple"><BrainCircuit size={20} /></div>
-              </div>
-              <h2>02</h2>
-              <div className="stat-foot">Intelligent detection tools</div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-top">
-                <span>Security Modules</span>
-                <div className="stat-icon orange"><ShieldAlert size={20} /></div>
-              </div>
-              <h2>Active</h2>
-              <div className="stat-foot">Ready for analysis</div>
-            </div>
-          </div>
-
-          <div className="content-grid">
-            <section className="panel tools-panel">
-              <div className="panel-heading">
-                <div>
-                  <h3>Security Workspace</h3>
-                  <p>Access your security tools</p>
-                </div>
-                <button className="text-button">View all <ArrowUpRight size={15} /></button>
-              </div>
-
-              <div className="tool-list">
-                <div className="tool-row">
-                  <div className="tool-icon blue"><LockKeyhole /></div>
-                  <div className="tool-copy"><strong>Cryptography Suite</strong><small>Encrypt, decrypt and explore algorithms</small></div>
-                  <ArrowUpRight className="tool-arrow" size={17} />
-                </div>
-                <div className="tool-row">
-                  <div className="tool-icon purple"><BrainCircuit /></div>
-                  <div className="tool-copy"><strong>AI Phishing Detection</strong><small>Analyze suspicious email content</small></div>
-                  <ArrowUpRight className="tool-arrow" size={17} />
-                </div>
-                <div className="tool-row">
-                  <div className="tool-icon green"><Globe /></div>
-                  <div className="tool-copy"><strong>Malicious URL Scanner</strong><small>Inspect potentially harmful links</small></div>
-                  <ArrowUpRight className="tool-arrow" size={17} />
-                </div>
-                <div className="tool-row">
-                  <div className="tool-icon orange"><Fingerprint /></div>
-                  <div className="tool-copy"><strong>Password Security</strong><small>Evaluate password strength</small></div>
-                  <ArrowUpRight className="tool-arrow" size={17} />
-                </div>
-              </div>
-            </section>
-
-            <section className="panel status-panel">
-              <div className="panel-heading">
-                <div><h3>System Health</h3><p>Application components</p></div>
-                <Activity size={19} className="muted-icon" />
-              </div>
-              <div className="health-score">
-                <div className="health-ring"><ShieldCheck size={30} /></div>
-                <h2>Operational</h2>
-                <p>Core interface is running</p>
-              </div>
-              <div className="health-item"><span>Frontend</span><strong><i></i> Online</strong></div>
-              <div className="health-item">
-                <span>Backend API</span>
-                <strong className={backendStatus === "Online" ? "" : "pending"}>
-                  {backendStatus === "Online" && <i></i>}
-                  {backendStatus}
-                </strong>
-              </div>
-              <div className="health-item">
-                <span>AI Models</span>
-                <strong className={aiStatus === "Online" ? "" : "pending"}>
-                  {aiStatus === "Online" && <i></i>}
-                  {aiStatus}
-                </strong>
-              </div>
-              <div className="health-note">Backend and AI model availability are checked through live API endpoints.</div>
-            </section>
-          </div>
-
-          <footer className="footer">
-            <span>© 2026 CipherScope AI</span>
-            <span>Built for security awareness & analysis</span>
-          </footer>
-          </>
           )}
 
           {activePage === "Classical Cryptography" && (
@@ -377,6 +590,8 @@ function App() {
                     <h3>
                       {{
                         caesar: "Caesar Cipher",
+                        additive: "Additive Cipher",
+                        multiplicative: "Multiplicative Cipher",
                         vigenere: "Vigenere Cipher",
                         playfair: "Playfair Cipher",
                         affine: "Affine Cipher",
@@ -404,6 +619,8 @@ function App() {
                     }}
                   >
                     <option value="caesar">Caesar Cipher</option>
+                    <option value="additive">Additive Cipher</option>
+                    <option value="multiplicative">Multiplicative Cipher</option>
                     <option value="vigenere">Vigenere Cipher</option>
                     <option value="playfair">Playfair Cipher</option>
                     <option value="affine">Affine Cipher</option>
@@ -451,9 +668,11 @@ function App() {
                     rows={5}
                   />
 
-                  {cryptoAlgorithm === "caesar" && (
+                  {["caesar", "additive"].includes(cryptoAlgorithm) && (
                     <>
-                      <label htmlFor="crypto-shift">Shift Key</label>
+                      <label htmlFor="crypto-shift">
+                        {cryptoAlgorithm === "additive" ? "Additive Key (k)" : "Shift Key"}
+                      </label>
                       <input
                         className="crypto-input"
                         id="crypto-shift"
@@ -461,6 +680,22 @@ function App() {
                         value={cryptoShift}
                         onChange={(e) => setCryptoShift(e.target.value)}
                       />
+                    </>
+                  )}
+
+                  {cryptoAlgorithm === "multiplicative" && (
+                    <>
+                      <label htmlFor="multiplicative-key">Multiplicative Key (a)</label>
+                      <input
+                        className="crypto-input"
+                        id="multiplicative-key"
+                        type="number"
+                        min="1"
+                        max="25"
+                        value={multiplicativeKey}
+                        onChange={(e) => setMultiplicativeKey(e.target.value)}
+                      />
+                      <small className="crypto-hint">Valid keys: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25.</small>
                     </>
                   )}
 
@@ -505,7 +740,7 @@ function App() {
 
                   {cryptoAlgorithm === "hill" && (
                     <>
-                      <label htmlFor="hill-key">2 ? 2 Matrix Key</label>
+                      <label htmlFor="hill-key">2 × 2 Matrix Key</label>
                       <input
                         className="crypto-input"
                         id="hill-key"
@@ -565,6 +800,7 @@ function App() {
               </div>
             </div>
           )}
+
           {activePage === "Hashing & Signatures" && (
             <div className="classical-workspace">
               <section className="panel modern-panel">
@@ -591,10 +827,56 @@ function App() {
             </div>
           )}
 
+          {activePage === "Cryptanalysis Lab" && <CryptanalysisLab />}
           {activePage === "Modern Cryptography" && <ModernCrypto />}
           {activePage === "Password Security" && <PasswordSecurity />}
           {activePage === "AI Phishing Detector" && <PhishingDetector />}
+          {activePage === "AI Performance Lab" && <AIPerformanceLab />}
           {activePage === "Malicious URL Detection" && <URLDetector />}
+
+          {activePage === "Settings" && (
+            <div className="classical-workspace">
+              <section className="panel modern-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h3>System Settings</h3>
+                    <p>Manage your CipherScope AI system status</p>
+                  </div>
+                  <Settings size={20} className="muted-icon" />
+                </div>
+
+                <div className="health-item">
+                  <span>Frontend</span>
+                  <strong><i></i> Online</strong>
+                </div>
+
+                <div className="health-item">
+                  <span>Backend API</span>
+                  <strong className={backendStatus === "Online" ? "" : "pending"}>
+                    {backendStatus === "Online" && <i></i>}
+                    {backendStatus}
+                  </strong>
+                </div>
+
+                <div className="health-item">
+                  <span>AI Models</span>
+                  <strong className={aiStatus === "Online" ? "" : "pending"}>
+                    {aiStatus === "Online" && <i></i>}
+                    {aiStatus}
+                  </strong>
+                </div>
+
+                <div className="health-item">
+                  <span>Platform</span>
+                  <strong><i></i> Operational</strong>
+                </div>
+
+                <div className="health-note">
+                  System information is monitored through live API health checks.
+                </div>
+              </section>
+            </div>
+          )}
         </section>
       </main>
     </div>
@@ -602,7 +884,3 @@ function App() {
 }
 
 export default App;
-
-
-
-

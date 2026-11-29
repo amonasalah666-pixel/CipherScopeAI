@@ -1,7 +1,9 @@
-streamlit
 cryptography
 pandas
-scikit-learn
+scikit-learn==1.9.1
 numpy
 argon2-cffi
 pycryptodome
+tldextract==5.4.0
+fastapi
+uvicorn

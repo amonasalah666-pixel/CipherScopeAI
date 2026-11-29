@@ -1,15 +1,17 @@
 from classical_crypto.frequency_analysis import frequency_analysis
 from classical_crypto.brute_force import caesar_brute_force
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from classical_crypto.caesar import caesar_encrypt, caesar_decrypt
+from classical_crypto.multiplicative import multiplicative_encrypt, multiplicative_decrypt
 from classical_crypto.vigenere import vigenere_encrypt, vigenere_decrypt
 from classical_crypto.playfair import playfair_encrypt, playfair_decrypt
 from classical_crypto.affine import affine_encrypt, affine_decrypt
 from classical_crypto.hill import hill_encrypt, hill_decrypt
 from classical_crypto.rail_fence import rail_fence_encrypt, rail_fence_decrypt
+from classical_crypto.cryptanalysis import run_cryptanalysis
 
 app = FastAPI(
     title="CipherScope AI API",
@@ -32,6 +34,18 @@ class CaesarRequest(BaseModel):
     operation: str
 
 
+
+
+class AdditiveRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=10000)
+    key: int
+    operation: str
+
+
+class MultiplicativeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=10000)
+    key: int
+    operation: str
 
 
 class VigenereRequest(BaseModel):
@@ -96,6 +110,46 @@ def caesar_operation(request: CaesarRequest):
             "result": result
         }
 
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.post("/api/classical/additive")
+def additive_operation(request: AdditiveRequest):
+    if request.operation not in ["encrypt", "decrypt"]:
+        raise HTTPException(status_code=400, detail="Operation must be encrypt or decrypt")
+
+    try:
+        if request.operation == "encrypt":
+            result = caesar_encrypt(request.text, request.key)
+        else:
+            result = caesar_decrypt(request.text, request.key)
+
+        return {
+            "algorithm": "Additive Cipher",
+            "operation": request.operation,
+            "result": result
+        }
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.post("/api/classical/multiplicative")
+def multiplicative_operation(request: MultiplicativeRequest):
+    if request.operation not in ["encrypt", "decrypt"]:
+        raise HTTPException(status_code=400, detail="Operation must be encrypt or decrypt")
+
+    try:
+        if request.operation == "encrypt":
+            result = multiplicative_encrypt(request.text, request.key)
+        else:
+            result = multiplicative_decrypt(request.text, request.key)
+
+        return {
+            "algorithm": "Multiplicative Cipher",
+            "operation": request.operation,
+            "result": result
+        }
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error))
 
@@ -244,6 +298,20 @@ def frequency_analysis_operation(request: FrequencyAnalysisRequest):
         }
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+class CryptanalysisRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=10000)
+    algorithm: str = Field(..., min_length=1)
+
+
+@app.post("/api/classical/cryptanalysis")
+def cryptanalysis_operation(request: CryptanalysisRequest):
+    try:
+        return run_cryptanalysis(request.text, request.algorithm)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except Exception as error:
+        raise HTTPException(status_code=500, detail="Cryptanalysis failed: " + str(error))
+
 from modern_crypto import aes_crypto, chacha_crypto, des_crypto
 import base64
 
@@ -271,51 +339,6 @@ def get_symmetric_module(algorithm):
         raise HTTPException(status_code=404, detail="Unsupported algorithm")
     return module
 
-
-@app.post("/api/modern/{algorithm}/generate-key")
-def generate_symmetric_key(algorithm: str):
-    try:
-        module = get_symmetric_module(algorithm)
-        key = module.generate_aes_key() if algorithm.lower() == "aes" else (
-            module.generate_chacha_key() if algorithm.lower() == "chacha20"
-            else module.generate_des_key()
-        )
-        return {
-            "algorithm": algorithm.upper(),
-            "key": base64.b64encode(key).decode("ascii")
-        }
-    except Exception as error:
-        raise HTTPException(status_code=400, detail=str(error))
-
-
-@app.post("/api/modern/{algorithm}/encrypt")
-def symmetric_encrypt(algorithm: str, request: SymmetricEncryptRequest):
-    try:
-        module = get_symmetric_module(algorithm)
-        key = base64.b64decode(request.key, validate=True)
-        encrypted_data = module.encrypt_message(request.text, key)
-
-        return {
-            "algorithm": algorithm.upper(),
-            "encrypted_data": encrypted_data
-        }
-    except Exception as error:
-        raise HTTPException(status_code=400, detail=str(error))
-
-
-@app.post("/api/modern/{algorithm}/decrypt")
-def symmetric_decrypt(algorithm: str, request: SymmetricDecryptRequest):
-    try:
-        module = get_symmetric_module(algorithm)
-        key = base64.b64decode(request.key, validate=True)
-        result = module.decrypt_message(request.encrypted_data, key)
-
-        return {
-            "algorithm": algorithm.upper(),
-            "result": result
-        }
-    except Exception as error:
-        raise HTTPException(status_code=400, detail=str(error))
 
 # RSA-OAEP API
 
@@ -404,6 +427,7 @@ def rsa_decrypt(request: RSADecryptRequest):
         raise HTTPException(status_code=400, detail=str(error))
 
 
+
 # ElGamal API
 
 from modern_crypto import elgamal_crypto
@@ -475,6 +499,52 @@ def elgamal_decrypt(request: ElGamalDecryptRequest):
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error))
 
+
+
+@app.post("/api/modern/{algorithm}/generate-key")
+def generate_symmetric_key(algorithm: str):
+    try:
+        module = get_symmetric_module(algorithm)
+        key = module.generate_aes_key() if algorithm.lower() == "aes" else (
+            module.generate_chacha_key() if algorithm.lower() == "chacha20"
+            else module.generate_des_key()
+        )
+        return {
+            "algorithm": algorithm.upper(),
+            "key": base64.b64encode(key).decode("ascii")
+        }
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.post("/api/modern/{algorithm}/encrypt")
+def symmetric_encrypt(algorithm: str, request: SymmetricEncryptRequest):
+    try:
+        module = get_symmetric_module(algorithm)
+        key = base64.b64decode(request.key, validate=True)
+        encrypted_data = module.encrypt_message(request.text, key)
+
+        return {
+            "algorithm": algorithm.upper(),
+            "encrypted_data": encrypted_data
+        }
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.post("/api/modern/{algorithm}/decrypt")
+def symmetric_decrypt(algorithm: str, request: SymmetricDecryptRequest):
+    try:
+        module = get_symmetric_module(algorithm)
+        key = base64.b64decode(request.key, validate=True)
+        result = module.decrypt_message(request.encrypted_data, key)
+
+        return {
+            "algorithm": algorithm.upper(),
+            "result": result
+        }
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 # ECDH API
 
@@ -718,7 +788,7 @@ class PasswordHashRequest(BaseModel):
 class PasswordVerifyRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=1024)
     algorithm: str = "argon2"
-    stored_hash: str
+    stored_hash: str | None = None
     stored_data: dict | None = None
 
 
@@ -809,10 +879,30 @@ def verify_password_api(request: PasswordVerifyRequest):
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error))
 
-
 # AI Malicious URL Detection API
-
+import joblib
+import pandas as pd
+from pathlib import Path as FilePath
+from functools import lru_cache
 from ai_security.url_detector import analyze_url
+from ai_security.url_features import extract_url_features
+from ai_security.url_ml_detector import train_and_save
+
+
+URL_MODEL_PATH = (
+    FilePath(__file__).resolve().parent
+    / "ai_security"
+    / "models"
+    / "url_detector.joblib"
+)
+
+
+@lru_cache(maxsize=1)
+def get_cached_url_model():
+    """Load the trained URL detection model once."""
+    if not URL_MODEL_PATH.is_file():
+        train_and_save()
+    return joblib.load(URL_MODEL_PATH)
 
 
 class URLAnalysisRequest(BaseModel):
@@ -822,16 +912,108 @@ class URLAnalysisRequest(BaseModel):
 @app.post("/api/security/url/analyze")
 def analyze_url_api(request: URLAnalysisRequest):
     try:
-        result = analyze_url(request.url)
+        # Existing rule-based analysis
+        rule_result = analyze_url(request.url)
+
+        # Extract the same features used during training
+        features = extract_url_features(request.url)
+
+        # Load the trained ML model
+        artifact = get_cached_url_model()
+        model = artifact["model"]
+
+        # Keep the exact feature order used during training
+        X = pd.DataFrame(
+            [features],
+            columns=artifact["feature_columns"]
+        )
+
+        prediction = int(model.predict(X)[0])
+        probabilities = model.predict_proba(X)[0]
+
+        ml_label = artifact["label_mapping"][prediction]
 
         return {
             "success": True,
             "url": request.url,
-            **result
+
+            # Existing rule-based results
+            **rule_result,
+
+            # Machine Learning results
+            "ml_prediction": ml_label,
+            "ml_prediction_code": prediction,
+            "ml_phishing_probability": round(
+                float(probabilities[1]) * 100, 2
+            ),
+            "ml_legitimate_probability": round(
+                float(probabilities[0]) * 100, 2
+            ),
+            "ml_model_name": artifact["model_name"],
+
+            # Extracted URL features
+            "features": features
         }
 
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
+
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=str(error))
+
+@app.get("/api/security/url/models")
+def get_url_models_api():
+    try:
+        artifact = get_cached_url_model()
+        metrics = artifact.get("metrics", {})
+
+        comparison = [
+            {
+                "model": name,
+                **{
+                    metric: float(value)
+                    for metric, value in values.items()
+                }
+            }
+            for name, values in metrics.items()
+        ]
+
+        return {
+            "success": True,
+            "best_model": artifact.get("model_name"),
+            "split_strategy": artifact.get("split_strategy"),
+            "features_count": len(artifact.get("feature_columns", [])),
+            "comparison": comparison
+        }
+
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=str(error))
+
+@app.get("/api/security/url/health")
+def url_health_api():
+    try:
+        if not URL_MODEL_PATH.is_file():
+            return {
+                "success": True,
+                "available": False,
+                "message": "URL detection model not found"
+            }
+
+        artifact = get_cached_url_model()
+
+        model_ready = (
+            artifact.get("model") is not None
+            and len(artifact.get("feature_columns", [])) == 15
+            and bool(artifact.get("model_name"))
+        )
+
+        return {
+            "success": True,
+            "available": model_ready,
+            "model_name": artifact.get("model_name"),
+            "features_count": len(artifact.get("feature_columns", [])),
+            "message": "URL detector is ready" if model_ready else "URL model is invalid"
+        }
 
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error))
@@ -911,4 +1093,3 @@ def analyze_phishing_api(request: PhishingAnalysisRequest):
         raise HTTPException(status_code=400, detail=str(error))
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error))
-

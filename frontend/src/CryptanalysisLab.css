@@ -1,0 +1,501 @@
+﻿.cryptanalysis-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #e8edf5;
+  padding-bottom: 30px;
+}
+
+.cryptanalysis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.cryptanalysis-eyebrow,
+.section-kicker {
+  color: #48c9c0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.cryptanalysis-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #48c9c0;
+  box-shadow: 0 0 12px #48c9c080;
+}
+
+.cryptanalysis-header h1 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.cryptanalysis-header > div:first-child > p {
+  margin: 9px 0 0;
+  color: #8793a7;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.analysis-engine-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid #263d4b;
+  border-radius: 10px;
+  background: #101d29;
+  color: #a9b8c9;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.analysis-engine-badge svg {
+  color: #55c9c0;
+}
+
+.analysis-engine-badge strong {
+  color: #55c9c0;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.analysis-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #263b4b;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #132735, #111b2a);
+}
+
+.intro-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: #55c9c0;
+  background: #1d4248;
+}
+
+.analysis-intro h3 {
+  margin: 1px 0 7px;
+  font-size: 15px;
+}
+
+.analysis-intro p {
+  margin: 0;
+  color: #91a0b3;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.analysis-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.analysis-panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #263344;
+  border-radius: 12px;
+  background: #111b29;
+}
+
+.analysis-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 23px;
+}
+
+.analysis-panel-heading > svg {
+  color: #55c9c0;
+}
+
+.analysis-panel-heading h2 {
+  margin: 7px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.analysis-panel label {
+  display: block;
+  margin: 18px 0 9px;
+  color: #bdc8d6;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.analysis-panel select,
+.analysis-panel textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #344357;
+  border-radius: 8px;
+  outline: none;
+  background: #0b1420;
+  color: #e8edf5;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.analysis-panel select {
+  height: 43px;
+  padding: 0 12px;
+}
+
+.analysis-panel textarea {
+  min-height: 155px;
+  padding: 13px;
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.analysis-panel select:focus,
+.analysis-panel textarea:focus {
+  border-color: #48bdb7;
+  box-shadow: 0 0 0 3px #48bdb715;
+}
+
+.analysis-panel textarea::placeholder {
+  color: #5d6c80;
+}
+
+.input-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: #718096;
+  font-size: 10px;
+}
+
+.analysis-note {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  margin-top: 15px;
+  padding: 11px;
+  border: 1px solid #5b4930;
+  border-radius: 8px;
+  background: #292316;
+  color: #e7c58a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.analysis-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.run-analysis-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 21px;
+  border: 1px solid #42bcb4;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #167c7a, #246b80);
+  color: white;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.2s;
+}
+
+.run-analysis-button:hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.run-analysis-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.analysis-disclaimer {
+  margin: 13px 0 0;
+  color: #718096;
+  text-align: center;
+  font-size: 10px;
+}
+
+.analysis-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 340px;
+  padding: 20px;
+  text-align: center;
+}
+
+.empty-orbit {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  margin-bottom: 20px;
+  border: 1px solid #31505d;
+  border-radius: 50%;
+  background: #152c39;
+  color: #55c9c0;
+  box-shadow: 0 0 35px #2daca51c;
+}
+
+.analysis-empty h3 {
+  margin: 0 0 9px;
+  font-size: 15px;
+}
+
+.analysis-empty p {
+  max-width: 280px;
+  margin: 0;
+  color: #8190a4;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.analysis-error {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #713b45;
+  border-radius: 9px;
+  background: #2a1921;
+  color: #ff9da8;
+}
+
+.analysis-error p {
+  margin: 6px 0 0;
+  color: #c99aa3;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.recovery-success {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 13px;
+  color: #6dd6b0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.best-candidate {
+  padding: 17px;
+  border: 1px solid #28635e;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #142d32, #142332);
+}
+
+.candidate-topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #79cfc4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+}
+
+.candidate-score {
+  color: #a4b5c7;
+  letter-spacing: 0;
+}
+
+.recovered-text {
+  margin: 17px 0;
+  color: #f0f6fb;
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.candidate-key {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 13px;
+  border-top: 1px solid #31504f;
+  color: #9aabba;
+  font-size: 11px;
+}
+
+.candidate-key strong {
+  color: #74d5ca;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.method-card {
+  margin-top: 15px;
+  padding: 15px;
+  border: 1px solid #303b54;
+  border-radius: 9px;
+  background: #171e32;
+}
+
+.method-card h3 {
+  margin: 8px 0 5px;
+  font-size: 13px;
+}
+
+.method-card p {
+  margin: 0;
+  color: #929db2;
+  font-size: 11px;
+}
+
+.analysis-steps {
+  margin-top: 19px;
+}
+
+.analysis-steps h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.analysis-step {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #253244;
+}
+
+.analysis-step > span {
+  color: #55c9c0;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.analysis-step p {
+  margin: 0;
+  color: #aab6c5;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.candidates-panel {
+  margin-top: 0;
+}
+
+.candidate-count {
+  color: #8d9caf;
+  font-size: 11px;
+}
+
+.candidate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.alternative-candidate {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 13px;
+  border: 1px solid #2b384a;
+  border-radius: 8px;
+  background: #0e1825;
+}
+
+.alternative-candidate.top-ranked {
+  border-color: #326b66;
+  background: #14252d;
+}
+
+.alternative-rank {
+  color: #56c9bf;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.alternative-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.alternative-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #b9c6d4;
+  font-size: 11px;
+}
+
+.alternative-meta span {
+  color: #83b9b5;
+}
+
+.alternative-content p {
+  margin: 8px 0 0;
+  color: #8798aa;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.analysis-spin {
+  animation: analysis-rotation 1.3s linear infinite;
+}
+
+@keyframes analysis-rotation {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1000px) {
+  .analysis-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .cryptanalysis-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .analysis-engine-badge {
+    align-self: flex-start;
+  }
+
+  .analysis-panel {
+    padding: 16px;
+  }
+
+  .analysis-intro {
+    padding: 15px;
+  }
+
+  .candidate-topline,
+  .alternative-meta {
+    flex-wrap: wrap;
+  }
+}

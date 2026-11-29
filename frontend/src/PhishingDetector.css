@@ -1,4 +1,4 @@
-﻿.phishing-page {
+.phishing-page {
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -246,5 +246,304 @@
 @media (max-width: 900px) {
   .phishing-workspace {
     grid-template-columns: 1fr;
+  }
+}
+.phishing-model-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: #0b1420;
+  border: 1px solid #29394b;
+  border-radius: 9px;
+}
+
+.phishing-model-info span {
+  color: #9aa9ba;
+  font-size: 12px;
+}
+
+.phishing-model-info strong {
+  color: #36d6a0;
+  font-size: 13px;
+}
+
+.phishing-score-note {
+  margin: 10px 0 0;
+  color: #8493a6;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.phishing-model-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: #0b1420;
+  border: 1px solid #29394b;
+  border-radius: 9px;
+}
+
+.phishing-model-info span {
+  color: #9aa9ba;
+  font-size: 12px;
+}
+
+.phishing-model-info strong {
+  color: #36d6a0;
+  font-size: 13px;
+}
+
+.phishing-score-note {
+  margin: 10px 0 0;
+  color: #8493a6;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Model Performance Benchmark */
+.phishing-benchmark {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid #29394b;
+  border-radius: 14px;
+  background: #111c2a;
+  overflow: hidden;
+}
+
+.phishing-benchmark-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.phishing-benchmark-header h2 {
+  margin: 7px 0;
+  color: #e7edf5;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.phishing-benchmark-header p,
+.phishing-benchmark-note {
+  color: #8d9aab;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.phishing-benchmark-header p {
+  margin: 0;
+}
+
+.phishing-eyebrow {
+  color: #36d6a0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.phishing-benchmark-count {
+  padding: 8px 11px;
+  border: 1px solid #2c4650;
+  border-radius: 7px;
+  color: #36d6a0;
+  background: rgba(54, 214, 160, 0.07);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.phishing-benchmark-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.phishing-benchmark-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.phishing-benchmark-table th {
+  padding: 13px 12px;
+  color: #8d9aab;
+  background: #0b1420;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.phishing-benchmark-table td {
+  padding: 15px 12px;
+  color: #cbd5e1;
+  border-bottom: 1px solid #29394b;
+  white-space: nowrap;
+}
+
+.phishing-benchmark-table tbody tr.best-model-row {
+  background: rgba(54, 214, 160, 0.07);
+}
+
+.phishing-benchmark-table tbody tr.best-model-row td:first-child,
+.phishing-benchmark-table .phishing-f1-cell {
+  color: #36d6a0;
+  font-weight: 700;
+}
+
+.phishing-best-label {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  color: #36d6a0;
+  background: rgba(54, 214, 160, 0.13);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.phishing-benchmark-note {
+  margin: 15px 0 0;
+}
+
+.phishing-benchmark-status,
+.phishing-benchmark-error {
+  padding: 14px 0;
+  color: #8d9aab;
+  font-size: 13px;
+}
+
+.phishing-benchmark-error {
+  color: #ff8585;
+}
+
+@media (max-width: 640px) {
+  .phishing-benchmark {
+    padding: 17px;
+  }
+
+  .phishing-benchmark-header {
+    flex-direction: column;
+  }
+}
+
+/* Model Performance Benchmark */
+.phishing-benchmark {
+  margin-top: 24px;
+  padding: 26px;
+  background: #111c2a;
+  border: 1px solid #29394b;
+  border-radius: 14px;
+}
+
+.phishing-benchmark-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.phishing-benchmark-header h2 {
+  color: #e7edf5;
+  font-size: 19px;
+  margin: 7px 0;
+}
+
+.phishing-benchmark-header p,
+.phishing-benchmark-status,
+.phishing-benchmark-note {
+  color: #8d9aab;
+  font-size: 12px;
+}
+
+.phishing-eyebrow {
+  color: #36d6a0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.phishing-benchmark-count {
+  color: #36d6a0;
+  background: rgba(54, 214, 160, .09);
+  border: 1px solid rgba(54, 214, 160, .2);
+  border-radius: 7px;
+  padding: 8px 11px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.phishing-benchmark-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #29394b;
+  border-radius: 9px;
+}
+
+.phishing-benchmark-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.phishing-benchmark-table th {
+  color: #8d9aab;
+  background: #0b1420;
+  padding: 14px 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.phishing-benchmark-table td {
+  color: #cbd5e1;
+  padding: 15px 12px;
+  border-top: 1px solid #29394b;
+  white-space: nowrap;
+}
+
+.phishing-benchmark-table .best-model-row {
+  background: rgba(54, 214, 160, .07);
+}
+
+.phishing-benchmark-table .best-model-row td:first-child,
+.phishing-f1-cell {
+  color: #36d6a0;
+}
+
+.phishing-best-label {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #36d6a0;
+  background: rgba(54, 214, 160, .12);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.phishing-benchmark-note {
+  line-height: 1.6;
+  margin: 15px 0 0;
+}
+
+.phishing-benchmark-error {
+  color: #ff7b7b;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .phishing-benchmark {
+    padding: 17px;
+  }
+
+  .phishing-benchmark-header {
+    flex-direction: column;
   }
 }

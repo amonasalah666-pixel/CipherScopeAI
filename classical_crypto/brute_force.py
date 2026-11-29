@@ -1,13 +1,12 @@
-
-def caesar_brute_force(ciphertext):
+﻿def caesar_brute_force(ciphertext):
     results = []
 
     for key in range(1, 26):
         decrypted_text = ""
 
         for char in ciphertext:
-            if char.isalpha():
-                base = ord('A') if char.isupper() else ord('a')
+            if char.isalpha() and char.isascii():
+                base = ord("A") if char.isupper() else ord("a")
 
                 decrypted_char = chr(
                     (ord(char) - base - key) % 26 + base

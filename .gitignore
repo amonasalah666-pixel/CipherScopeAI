@@ -13,3 +13,7 @@ __pycache__/
 .idea/
 
 ai_security/phishing_email.csv
+ai_security/url_dataset.csv
+*.bak
+*.before*
+*.tmp

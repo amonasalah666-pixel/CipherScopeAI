@@ -10,8 +10,7 @@ from sklearn.metrics import (
     confusion_matrix,
     precision_score,
     recall_score,
-    f1_score,
-    confusion_matrix
+    f1_score
 )
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import MultinomialNB
@@ -32,11 +31,17 @@ def load_data():
 
     data = data.dropna(subset=required_columns).copy()
 
-    data["text_combined"] = data["text_combined"].astype(str)
+    data["text_combined"] = data["text_combined"].astype(str).str.strip()
+    data = data[data["text_combined"] != ""].copy()
+
     data["label"] = pd.to_numeric(data["label"], errors="coerce")
 
-    data = data.dropna(subset=["label"])
+    data = data.dropna(subset=["label"]).copy()
     data["label"] = data["label"].astype(int)
+
+    before = len(data)
+    data = data.drop_duplicates(subset=["text_combined"], keep="first").copy()
+    print("Removed duplicate emails:", before - len(data))
 
     # 0 = Legitimate, 1 = Phishing/Spam
     data["label"] = data["label"].map({

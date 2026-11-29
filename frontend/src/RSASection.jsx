@@ -27,10 +27,24 @@ export default function RSASection() {
       body: JSON.stringify(body),
     });
 
-    const data = await response.json();
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("The server returned an invalid response.");
+    }
 
     if (!response.ok) {
-      throw new Error(data.detail || "RSA operation failed.");
+      const detail = data?.detail;
+      const message =
+        typeof detail === "string"
+          ? detail
+          : detail
+            ? JSON.stringify(detail)
+            : "RSA operation failed.";
+
+      throw new Error(message);
     }
 
     return data;
