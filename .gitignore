@@ -21,3 +21,5 @@ ai_security/url_dataset.csv
 # Playwright generated files
 frontend/playwright-report/
 frontend/test-results/
+
+tests/full_system_audit_backup.py
