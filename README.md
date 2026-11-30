@@ -1,4 +1,4 @@
-# CipherScope AI
+﻿# CipherScope AI
 
 **An Interactive Computer Security & Cryptography Toolkit with AI-Powered Threat Detection**
 
@@ -56,7 +56,7 @@ Implementation of classical encryption and decryption algorithms:
 - Caesar Cipher
 - Additive Cipher
 - Multiplicative Cipher
-- Vigenère Cipher
+- VigenÃ¨re Cipher
 - Playfair Cipher
 - Affine Cipher
 - Hill Cipher
@@ -232,63 +232,63 @@ The following metrics are based on the project's recorded evaluation results. Th
 
 ```text
 CipherScopeAI/
-│
-├── api.py
-├── requirements.txt
-├── README.md
-├── .gitignore
-│
-├── classical_crypto/
-│   ├── __init__.py
-│   ├── caesar.py
-│   ├── multiplicative.py
-│   ├── vigenere.py
-│   ├── playfair.py
-│   ├── affine.py
-│   ├── hill.py
-│   ├── rail_fence.py
-│   ├── brute_force.py
-│   ├── frequency_analysis.py
-│   └── cryptanalysis.py
-│
-├── ai_security/
-│   ├── models/
-│   │   └── url_detector.joblib
-│   ├── phishing_email.csv
-│   └── url_dataset.csv
-│
-└── frontend/
-    ├── package.json
-    ├── index.html
-    └── src/
-        ├── main.jsx
-        ├── App.jsx
-        ├── App.css
-        ├── index.css
-        ├── DashboardOverview.jsx
-        ├── DashboardOverview.css
-        ├── CryptanalysisLab.jsx
-        ├── CryptanalysisLab.css
-        ├── AIPerformanceLab.jsx
-        ├── AIPerformanceLab.css
-        ├── ModernCrypto.jsx
-        ├── ModernCrypto.css
-        ├── RSASection.jsx
-        ├── RSASection.css
-        ├── ElGamalSection.jsx
-        ├── ElGamalSection.css
-        ├── ECDHSection.jsx
-        ├── ECDHSection.css
-        ├── PhishingDetector.jsx
-        ├── PhishingDetector.css
-        ├── URLDetector.jsx
-        ├── URLDetector.css
-        ├── PasswordSecurity.jsx
-        ├── PasswordSecurity.css
-        ├── Hashing.jsx
-        ├── Hashing.css
-        ├── Signatures.jsx
-        └── Signatures.css
+â”‚
+â”œâ”€â”€ api.py
+â”œâ”€â”€ requirements.txt
+â”œâ”€â”€ README.md
+â”œâ”€â”€ .gitignore
+â”‚
+â”œâ”€â”€ classical_crypto/
+â”‚   â”œâ”€â”€ __init__.py
+â”‚   â”œâ”€â”€ caesar.py
+â”‚   â”œâ”€â”€ multiplicative.py
+â”‚   â”œâ”€â”€ vigenere.py
+â”‚   â”œâ”€â”€ playfair.py
+â”‚   â”œâ”€â”€ affine.py
+â”‚   â”œâ”€â”€ hill.py
+â”‚   â”œâ”€â”€ rail_fence.py
+â”‚   â”œâ”€â”€ brute_force.py
+â”‚   â”œâ”€â”€ frequency_analysis.py
+â”‚   â””â”€â”€ cryptanalysis.py
+â”‚
+â”œâ”€â”€ ai_security/
+â”‚   â”œâ”€â”€ models/
+â”‚   â”‚   â””â”€â”€ url_detector.joblib
+â”‚   â”œâ”€â”€ phishing_email.csv
+â”‚   â””â”€â”€ url_dataset.csv
+â”‚
+â””â”€â”€ frontend/
+    â”œâ”€â”€ package.json
+    â”œâ”€â”€ index.html
+    â””â”€â”€ src/
+        â”œâ”€â”€ main.jsx
+        â”œâ”€â”€ App.jsx
+        â”œâ”€â”€ App.css
+        â”œâ”€â”€ index.css
+        â”œâ”€â”€ DashboardOverview.jsx
+        â”œâ”€â”€ DashboardOverview.css
+        â”œâ”€â”€ CryptanalysisLab.jsx
+        â”œâ”€â”€ CryptanalysisLab.css
+        â”œâ”€â”€ AIPerformanceLab.jsx
+        â”œâ”€â”€ AIPerformanceLab.css
+        â”œâ”€â”€ ModernCrypto.jsx
+        â”œâ”€â”€ ModernCrypto.css
+        â”œâ”€â”€ RSASection.jsx
+        â”œâ”€â”€ RSASection.css
+        â”œâ”€â”€ ElGamalSection.jsx
+        â”œâ”€â”€ ElGamalSection.css
+        â”œâ”€â”€ ECDHSection.jsx
+        â”œâ”€â”€ ECDHSection.css
+        â”œâ”€â”€ PhishingDetector.jsx
+        â”œâ”€â”€ PhishingDetector.css
+        â”œâ”€â”€ URLDetector.jsx
+        â”œâ”€â”€ URLDetector.css
+        â”œâ”€â”€ PasswordSecurity.jsx
+        â”œâ”€â”€ PasswordSecurity.css
+        â”œâ”€â”€ Hashing.jsx
+        â”œâ”€â”€ Hashing.css
+        â”œâ”€â”€ Signatures.jsx
+        â””â”€â”€ Signatures.css
 
 ---
 
@@ -429,4 +429,38 @@ CipherScope AI aims to provide a practical and interactive learning experience b
 - Malicious URL classification
 - Machine-learning model evaluation
 
-**CipherScope AI — Explore Cryptography. Analyze Threats. Understand Security.**
+**CipherScope AI â€” Explore Cryptography. Analyze Threats. Understand Security.**
+
+## Testing & Quality Assurance
+
+### Backend System Audit
+- 37 tests passed
+- 0 failures
+
+### Frontend End-to-End Testing
+- 26 tests passed
+- 0 failures
+- Automated using Playwright with Chromium.
+
+### Test Coverage
+- Application loading and navigation
+- Classical Cryptography: 8 ciphers, Brute Force and Frequency Analysis
+- Modern Cryptography: AES, ChaCha20, DES, RSA, ElGamal and ECDH
+- Digital Signatures: RSA, ECDSA and Ed25519
+- Password Security and Hashing
+- AI Phishing Detection
+- Malicious URL Detection
+
+### Test Summary
+
+| Test Suite | Passed | Failed |
+|---|---:|---:|
+| Backend System Audit | 37 | 0 |
+| Frontend E2E Tests | 26 | 0 |
+| **Total** | **63** | **0** |
+
+All currently implemented automated tests passed successfully.
+
+### Run Tests
+- Backend: `python tests/full_system_audit.py`
+- Frontend: `npx playwright test`
