@@ -12,9 +12,17 @@ from api import app
 ROOT = Path(__file__).resolve().parent.parent
 results = []
 
+def assert_test_result(value):
+    if value is False:
+        raise AssertionError("Test condition returned False")
+    if isinstance(value, (tuple, list)):
+        for item in value:
+            assert_test_result(item)
+
 def test(name, fn):
     try:
-        fn()
+        outcome = fn()
+        assert_test_result(outcome)
         results.append(("PASS", name, ""))
         print(f"[PASS] {name}")
     except Exception as e:

@@ -17,3 +17,7 @@ ai_security/url_dataset.csv
 *.bak
 *.before*
 *.tmp
+
+# Playwright generated files
+frontend/playwright-report/
+frontend/test-results/

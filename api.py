@@ -1,4 +1,4 @@
-from classical_crypto.frequency_analysis import frequency_analysis
+﻿from classical_crypto.frequency_analysis import frequency_analysis
 from classical_crypto.brute_force import caesar_brute_force
 from fastapi import FastAPI, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,7 +21,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5174"],
+    allow_origins=["http://localhost:5173", "http://localhost:5174", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -1093,3 +1093,4 @@ def analyze_phishing_api(request: PhishingAnalysisRequest):
         raise HTTPException(status_code=400, detail=str(error))
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error))
+
