@@ -1,19 +1,5 @@
-
-import { useEffect, useState } from 'react';
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
-  LineChart,
-  Line,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-} from "recharts";
-
+﻿
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ShieldCheck,
   LayoutDashboard,
@@ -24,7 +10,6 @@ import {
   FileSearch,
   Settings,
   Activity,
-  ShieldAlert,
   Fingerprint,
   ArrowUpRight,
   ChevronDown,
@@ -32,15 +17,16 @@ import {
 } from "lucide-react";
 
 import "./App.css";
-import DashboardOverview from "./DashboardOverview";
-import ModernCrypto from "./ModernCrypto";
-import Signatures from "./Signatures";
-import PasswordSecurity from "./PasswordSecurity";
-import PhishingDetector from "./PhishingDetector";
-import URLDetector from "./URLDetector";
-import Hashing from "./Hashing";
-import CryptanalysisLab from "./CryptanalysisLab";
-import AIPerformanceLab from "./AIPerformanceLab";
+
+const DashboardOverview = lazy(() => import("./DashboardOverview"));
+const ModernCrypto = lazy(() => import("./ModernCrypto"));
+const Signatures = lazy(() => import("./Signatures"));
+const PasswordSecurity = lazy(() => import("./PasswordSecurity"));
+const PhishingDetector = lazy(() => import("./PhishingDetector"));
+const URLDetector = lazy(() => import("./URLDetector"));
+const Hashing = lazy(() => import("./Hashing"));
+const CryptanalysisLab = lazy(() => import("./CryptanalysisLab"));
+const AIPerformanceLab = lazy(() => import("./AIPerformanceLab"));
 
 const navigation = [
   { label: "Dashboard", icon: LayoutDashboard, active: true },
@@ -114,11 +100,7 @@ const usageCategories = [
     "Security Tools",
   ];
 
-  const maxUsage = Math.max(
-    1,
-    ...usageCategories.map((category) => usageCounts[category] || 0)
-  );
-  const totalOperations = Object.values(usageCounts).reduce(
+const totalOperations = Object.values(usageCounts).reduce(
     (sum, count) => sum + count,
     0
   );
@@ -523,6 +505,7 @@ window.dispatchEvent(
             </div>
             <div className="date-label"><Activity size={16} /> Live Dashboard</div>
           </div>
+          <Suspense fallback={<div className="panel modern-panel">Loading module...</div>}>
           {activePage === "Dashboard" && (
             <DashboardOverview
               totalOperations={totalOperations}
@@ -740,7 +723,7 @@ window.dispatchEvent(
 
                   {cryptoAlgorithm === "hill" && (
                     <>
-                      <label htmlFor="hill-key">2 × 2 Matrix Key</label>
+                      <label htmlFor="hill-key">2 Ã— 2 Matrix Key</label>
                       <input
                         className="crypto-input"
                         id="hill-key"
@@ -877,6 +860,7 @@ window.dispatchEvent(
               </section>
             </div>
           )}
+          </Suspense>
         </section>
       </main>
     </div>
@@ -884,3 +868,5 @@ window.dispatchEvent(
 }
 
 export default App;
+
+

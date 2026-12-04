@@ -1,4 +1,5 @@
 import os
+import shutil
 import sys
 import subprocess
 from pathlib import Path
@@ -11,6 +12,7 @@ from api import app
 
 ROOT = Path(__file__).resolve().parent.parent
 results = []
+quality_results = []
 
 def assert_test_result(value):
     if value is False:
@@ -27,6 +29,15 @@ def test(name, fn):
         print(f"[PASS] {name}")
     except Exception as e:
         results.append(("FAIL", name, str(e)))
+        print(f"[FAIL] {name}: {e}")
+
+def quality_check(name, fn):
+    try:
+        fn()
+        quality_results.append(("PASS", name, ""))
+        print(f"[PASS] {name}")
+    except Exception as e:
+        quality_results.append(("FAIL", name, str(e)))
         print(f"[FAIL] {name}: {e}")
 
 def request_ok(response, status=200):
@@ -48,6 +59,12 @@ test("OpenAPI schema",
      lambda: (_ for _ in ()).throw(
          AssertionError("OpenAPI schema unavailable")
      ) if client.get("/openapi.json").status_code != 200 else None)
+
+def compatibility_asgi_entry_point():
+    from app import app as compatibility_app
+    assert compatibility_app is app
+
+test("Compatibility ASGI entry point", compatibility_asgi_entry_point)
 
 # 2. Classical cryptography
 def classical(path, payload):
@@ -345,8 +362,14 @@ test("Reject empty URL", lambda: request_ok(
 # 12. Frontend production build
 def frontend_build():
     frontend = ROOT / "frontend"
+    npm = shutil.which("npm") or shutil.which("npm.cmd")
+    if npm is None:
+        raise RuntimeError(
+            "npm was not found. Install Node.js and ensure npm is on PATH."
+        )
+
     result = subprocess.run(
-        ["npm.cmd", "run", "build"],
+        [npm, "run", "build"],
         cwd=str(frontend),
         capture_output=True,
         text=True,
@@ -356,11 +379,13 @@ def frontend_build():
     if result.returncode != 0:
         raise RuntimeError(result.stderr[-3000:] or "Frontend build failed")
 
-test("Frontend production build", frontend_build)
+quality_check("Frontend production build", frontend_build)
 
 # 13. Final report
 passed = sum(1 for x in results if x[0] == "PASS")
 failed = sum(1 for x in results if x[0] == "FAIL")
+quality_passed = sum(1 for x in quality_results if x[0] == "PASS")
+quality_failed = sum(1 for x in quality_results if x[0] == "FAIL")
 
 report_dir = ROOT / "reports"
 report_dir.mkdir(exist_ok=True)
@@ -373,17 +398,28 @@ with report_path.open("w", encoding="utf-8") as f:
         f.write(f"[{status}] {name}\n")
         if detail:
             f.write(f"       {detail}\n")
+    f.write("\nQUALITY CHECKS\n")
+    for status, name, detail in quality_results:
+        f.write(f"[{status}] {name}\n")
+        if detail:
+            f.write(f"       {detail}\n")
     f.write("\n")
-    f.write(f"PASSED: {passed}\nFAILED: {failed}\n")
-    f.write(f"TOTAL: {len(results)}\n")
+    f.write(f"TESTS PASSED: {passed}\nTESTS FAILED: {failed}\n")
+    f.write(f"TEST TOTAL: {len(results)}\n")
+    f.write(
+        f"QUALITY CHECKS PASSED: {quality_passed}\n"
+        f"QUALITY CHECKS FAILED: {quality_failed}\n"
+    )
 
 print("\n========== FINAL AUDIT SUMMARY ==========")
 print(f"PASSED : {passed}")
 print(f"FAILED : {failed}")
 print(f"TOTAL  : {len(results)}")
+print(f"QUALITY CHECKS PASSED : {quality_passed}")
+print(f"QUALITY CHECKS FAILED : {quality_failed}")
 print(f"REPORT : {report_path}")
 
-if failed:
+if failed or quality_failed:
     print("\nSome tests failed. Do not ignore them; inspect the details above.")
     sys.exit(1)
 else:

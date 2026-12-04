@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   BrainCircuit,
   Search,
@@ -18,29 +18,28 @@ export default function PhishingDetector() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [comparison, setComparison] = useState([]);
-  const [comparisonLoading, setComparisonLoading] = useState(true);
+  const [comparisonLoading, setComparisonLoading] = useState(false);
   const [comparisonError, setComparisonError] = useState("");
 
-  useEffect(() => {
-    const loadComparison = async () => {
-      try {
-        const response = await fetch(`${API}/models`);
-        const data = await response.json();
+  const loadComparison = async () => {
+    setComparisonLoading(true);
+    setComparisonError("");
 
-        if (!response.ok || !data.success) {
-          throw new Error(data.detail || "Could not load model benchmark.");
-        }
+    try {
+      const response = await fetch(`${API}/models`);
+      const data = await response.json();
 
-        setComparison(data.comparison || []);
-      } catch (err) {
-        setComparisonError(err.message || "Benchmark unavailable.");
-      } finally {
-        setComparisonLoading(false);
+      if (!response.ok || !data.success) {
+        throw new Error(data.detail || "Could not load model benchmark.");
       }
-    };
 
-    loadComparison();
-  }, []);
+      setComparison(data.comparison || []);
+    } catch (err) {
+      setComparisonError(err.message || "Benchmark unavailable.");
+    } finally {
+      setComparisonLoading(false);
+    }
+  };
 
   const analyzeMessage = async () => {
     if (!message.trim()) {
@@ -77,7 +76,10 @@ export default function PhishingDetector() {
 
   const explanation = result?.explanation;
   const bestModel = comparison.length
-    ? [...comparison].sort((a, b) => b["F1 Score"] - a["F1 Score"])[0]?.Model
+    ? comparison.find((item) => item.Selected)?.Model ||
+      [...comparison].sort(
+        (a, b) => b["Validation F1 Score"] - a["Validation F1 Score"]
+      )[0]?.Model
     : "";
 
   const indicators =
@@ -267,7 +269,9 @@ export default function PhishingDetector() {
               </div>
 
               <p className="phishing-score-note">
-                This is a model-dependent score, not a calibrated probability.
+                {result.model === "Linear SVM"
+                  ? "The SVM score is sigmoid-calibrated using cross-validation; it is not a guarantee of real-world risk."
+                  : "This is a model-dependent score, not a calibrated probability."}
               </p>
 
               {/* Security Indicators */}
@@ -301,22 +305,42 @@ export default function PhishingDetector() {
           <div>
             <span className="phishing-eyebrow">MODEL EVALUATION</span>
             <h2>Model Performance Benchmark</h2>
-            <p>Compare machine learning models on the same test dataset.</p>
+            <p>Test metrics after model selection on a separate validation split.</p>
           </div>
-          <div className="phishing-benchmark-count">
-            {comparison.length} Models Evaluated
+          <div className="phishing-benchmark-actions">
+            <div className="phishing-benchmark-count">
+              {comparison.length} Models Evaluated
+            </div>
+            <button
+              className="phishing-benchmark-button"
+              onClick={loadComparison}
+              disabled={comparisonLoading}
+            >
+              {comparisonLoading
+                ? "Evaluating..."
+                : comparison.length
+                  ? "Refresh Benchmark"
+                  : "Run Benchmark"}
+            </button>
           </div>
         </div>
 
         {comparisonLoading ? (
-          <p className="phishing-benchmark-status">Loading model evaluation...</p>
+          <p className="phishing-benchmark-status">
+            Evaluating all models. This can take a while on the first run.
+          </p>
         ) : comparisonError ? (
           <p className="phishing-benchmark-error">{comparisonError}</p>
         ) : comparison.length === 0 ? (
-          <p className="phishing-benchmark-status">No benchmark results available.</p>
+          <p className="phishing-benchmark-status">
+            Run the benchmark when you want to compare model performance.
+          </p>
         ) : (
           <>
             <div className="phishing-benchmark-table-wrap">
+              <p className="phishing-table-scroll-hint">
+                Swipe horizontally to see all benchmark columns.
+              </p>
               <table className="phishing-benchmark-table">
                 <thead>
                   <tr>
@@ -325,6 +349,7 @@ export default function PhishingDetector() {
                     <th>Precision</th>
                     <th>Recall</th>
                     <th>F1 Score</th>
+                    <th>Validation F1</th>
                     <th>False Positives</th>
                     <th>False Negatives</th>
                   </tr>
@@ -338,7 +363,7 @@ export default function PhishingDetector() {
                       <td>
                         <strong>{item.Model}</strong>
                         {item.Model === bestModel && (
-                          <span className="phishing-best-label">BEST F1</span>
+                          <span className="phishing-best-label">SELECTED BY VAL F1</span>
                         )}
                       </td>
                       <td>{(item.Accuracy * 100).toFixed(2)}%</td>
@@ -347,6 +372,7 @@ export default function PhishingDetector() {
                       <td className="phishing-f1-cell">
                         {(item["F1 Score"] * 100).toFixed(2)}%
                       </td>
+                      <td>{(item["Validation F1 Score"] * 100).toFixed(2)}%</td>
                       <td>{item["False Positive"] ?? item["False Positives"] ?? "N/A"}</td>
                       <td>{item["False Negative"] ?? item["False Negatives"] ?? "N/A"}</td>
                     </tr>
@@ -354,9 +380,45 @@ export default function PhishingDetector() {
                 </tbody>
               </table>
             </div>
+            <section className="phishing-confusion-matrices" aria-labelledby="phishing-matrices-title">
+              <h3 id="phishing-matrices-title">Confusion Matrices</h3>
+              <p>Rows are actual classes; columns are model predictions.</p>
+              <div className="phishing-matrix-grid">
+                {comparison.map((item) => (
+                  <div className="phishing-matrix-card" key={item.Model}>
+                    <h4>{item.Model}</h4>
+                    <table aria-label={`${item.Model} confusion matrix`}>
+                      <thead>
+                        <tr>
+                          <th scope="col">Actual \ Predicted</th>
+                          <th scope="col">Legitimate</th>
+                          <th scope="col">Phishing</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <th scope="row">Legitimate</th>
+                          <td className="phishing-matrix-correct">{item["True Negative"] ?? "N/A"}</td>
+                          <td className="phishing-matrix-error">{item["False Positive"] ?? "N/A"}</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">Phishing</th>
+                          <td className="phishing-matrix-error">{item["False Negative"] ?? "N/A"}</td>
+                          <td className="phishing-matrix-correct">{item["True Positive"] ?? "N/A"}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </div>
+            </section>
             <p className="phishing-benchmark-note">
-              Best model is selected by F1 Score. All metrics are calculated
-              from the held-out test dataset.
+              The selected model is chosen by Validation F1. Other metrics and
+              confusion matrices use the untouched test split. Test metrics do
+              not measure the live model trained on a separate balanced
+              12,000-message sample. The corpus is primarily English;
+              non-English performance has not been independently evaluated.
+              Scores are not real-world guarantees.
             </p>
           </>
         )}
@@ -364,8 +426,8 @@ export default function PhishingDetector() {
       <div className="phishing-disclaimer">
         <AlertTriangle size={16} />
 
-        AI predictions are indicators, not a guarantee.
-        Always verify suspicious messages independently.
+        AI predictions are indicators, not a guarantee. Always verify
+        suspicious messages independently.
       </div>
 
     </div>

@@ -1,3 +1,9 @@
+"""
+Educational DES-CBC implementation only.
+DES is obsolete and must not be used for real-world security.
+CBC mode does not provide authenticated encryption.
+Use modern authenticated encryption such as AES-GCM instead.
+"""
 
 import os
 import base64

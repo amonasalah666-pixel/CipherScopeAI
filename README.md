@@ -1,4 +1,4 @@
-﻿# CipherScope AI
+# CipherScope AI
 
 **An Interactive Computer Security & Cryptography Toolkit with AI-Powered Threat Detection**
 
@@ -8,21 +8,60 @@ The application uses a **React + Vite** frontend and a **FastAPI** backend, with
 
 > **Academic Project:** CipherScope AI is designed for educational and demonstration purposes. It is not intended to replace professional cybersecurity tools or production security systems.
 
+## Quick Start
+
+### Requirements
+
+- Python 3.12
+- Node.js and npm
+
+### Install dependencies
+
+From the project root, open PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Set-Location frontend
+npm ci
+Set-Location ..
+```
+
+### Run the web application
+
+Start the backend in one terminal from the project root:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn api:app --reload
+```
+
+Start the frontend in a second terminal:
+
+```powershell
+Set-Location frontend
+npm run dev
+```
+
+Open the Vite URL shown in the terminal (usually `http://localhost:5173`). The backend API is at `http://127.0.0.1:8000`, and its interactive documentation is at `http://127.0.0.1:8000/docs`.
+
 ---
 
 ## Table of Contents
 
+- [Quick Start](#quick-start)
 - [Project Overview](#project-overview)
 - [Main Features](#main-features)
 - [Technology Stack](#technology-stack)
 - [Machine Learning Models](#machine-learning-models)
 - [Model Evaluation](#model-evaluation)
 - [Project Structure](#project-structure)
-- [Installation](#installation)
-- [Running the Application](#running-the-application)
 - [API Overview](#api-overview)
 - [Datasets and Model Files](#datasets-and-model-files)
 - [Limitations](#limitations)
+- [Academic Deliverables](#academic-deliverables)
+- [Testing & Quality Assurance](#testing--quality-assurance)
 
 ---
 
@@ -45,6 +84,8 @@ The application is organized into several sections:
 - AI Performance Lab
 - Settings
 
+Model comparisons are started explicitly from the AI Performance Lab; opening the page does not trigger a full benchmark.
+
 ---
 
 ## Main Features
@@ -56,7 +97,7 @@ Implementation of classical encryption and decryption algorithms:
 - Caesar Cipher
 - Additive Cipher
 - Multiplicative Cipher
-- VigenÃ¨re Cipher
+- Vigenere Cipher
 - Playfair Cipher
 - Affine Cipher
 - Hill Cipher
@@ -94,6 +135,10 @@ Available models:
 - Naive Bayes
 - Linear Support Vector Machine (SVM)
 
+The selected model is trained on demand from a deterministic, class-balanced sample of 12,000 emails drawn only from the training and validation partitions. The final test partition is excluded from interactive training and model selection. Benchmarking evaluates all candidates using a separate validation partition for model selection and an untouched test partition for reported test metrics.
+
+The Linear SVM uses sigmoid probability calibration with three-fold cross-validation. Its score is an estimate based on this dataset, not a guarantee of real-world risk.
+
 ### 4. Malicious URL Detection
 
 A machine-learning-based system that analyzes URL characteristics to identify potentially malicious URLs.
@@ -129,7 +174,7 @@ An interactive environment for experimenting with classical cipher analysis and 
 
 ### 8. AI Performance Lab
 
-A comparison environment for examining the performance of available machine-learning models using evaluation metrics.
+A comparison environment for examining model metrics and per-model confusion matrices. Benchmark results come from the evaluation split; they do not measure the separate live model trained on 12,000 messages.
 
 ---
 
@@ -176,13 +221,13 @@ A comparison environment for examining the performance of available machine-lear
 
 The phishing email detection system uses TF-IDF to transform email text into numerical features before classification.
 
-The dataset contains **82,486 email records**:
+The source dataset contains **82,486 records**. After removing duplicate emails and invalid rows, the current training workflow uses **82,077 unique, labeled records**:
 
 | Class | Number of Records |
 |---|---:|
-| Phishing | 42,891 |
-| Legitimate | 39,595 |
-| **Total** | **82,486** |
+| Phishing | 42,844 |
+| Legitimate | 39,233 |
+| **Total after cleaning** | **82,077** |
 
 The implemented classification algorithms are:
 
@@ -199,7 +244,13 @@ Implemented models:
 - Logistic Regression
 - Random Forest
 
-The Random Forest model is selected as the best-performing model based on the recorded evaluation results.
+The Random Forest model is selected by validation F1. The URL benchmark uses nested `StratifiedGroupKFold` partitions (60% train, 20% validation, 20% test by URL rows) and keeps each registered domain entirely within one partition. Candidates are selected on validation F1; the selected model is refitted on train plus validation, then candidates are evaluated on the untouched test partition.
+
+The URL model uses URL-shape features; it does not query live domain reputation, inspect page contents, or follow redirects. Brand/domain mismatch and punycode checks are additional heuristics, not proof of maliciousness. When the rule-based checks and model disagree, the scanner labels the result as conflicting signals and asks the user to verify the destination instead of presenting a low-risk verdict as conclusive.
+
+The phishing benchmark uses a stratified 60/20/20 train/validation/test split. Its best model is selected by validation F1, and all reported metrics are calculated on the untouched test partition. The phishing dataset contains no source, campaign, or sender identifiers, so source-level grouping is unavailable. The live detector trains on a separate balanced 12,000-message sample drawn from train plus validation; benchmark test metrics do not measure that exact live model.
+
+The phishing corpus is primarily English-language. Non-English messages have not been independently evaluated. Neither task has been validated here on a separate external dataset; the results remain dataset-specific rather than guarantees of real-world performance.
 
 ---
 
@@ -209,147 +260,47 @@ The following metrics are based on the project's recorded evaluation results. Th
 
 ### Phishing Email Detection
 
-| Model | Accuracy | Precision | Recall | F1-Score |
-|---|---:|---:|---:|---:|
-| Logistic Regression | 98.80% | 98.51% | 99.21% | 98.86% |
-| Naive Bayes | 97.21% | 99.22% | 95.41% | 97.28% |
-| Linear SVM | 99.23% | 99.04% | 99.49% | 99.26% |
+| Model | Validation F1 (selection) | Test Accuracy | Test Precision | Test Recall | Test F1 |
+|---|---:|---:|---:|---:|---:|
+| Logistic Regression | 98.88% | 98.82% | 98.55% | 99.21% | 98.88% |
+| Naive Bayes | 97.45% | 97.11% | 99.21% | 95.22% | 97.17% |
+| Linear SVM | 99.23% | 99.31% | 99.17% | 99.50% | 99.34% |
 
-**Best recorded model:** Linear SVM
+**Selected by validation F1:** Linear SVM. Test metrics are reported only after model selection.
 
 ### Malicious URL Detection
 
-| Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
-|---|---:|---:|---:|---:|---:|
-| Logistic Regression | 99.28% | 99.89% | 98.96% | 99.42% | 99.80% |
-| Random Forest | 99.40% | 99.12% | 99.94% | 99.53% | 99.99% |
+| Model | Validation F1 (selection) | Test Accuracy | Test Precision | Test Recall | Test F1 | Test ROC-AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 98.74% | 98.93% | 99.47% | 98.84% | 99.15% | 99.92% |
+| Random Forest | 99.50% | 99.33% | 98.99% | 99.95% | 99.47% | 99.99% |
 
-**Best recorded model:** Random Forest
+**Selected by validation F1:** Random Forest. URLs from each registered domain remain in only one split.
 
 ---
 
 ## Project Structure
 
 ```text
+
+`uvicorn app:app --reload` is also supported as a compatibility entry point.text
 CipherScopeAI/
-â”‚
-â”œâ”€â”€ api.py
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ README.md
-â”œâ”€â”€ .gitignore
-â”‚
-â”œâ”€â”€ classical_crypto/
-â”‚   â”œâ”€â”€ __init__.py
-â”‚   â”œâ”€â”€ caesar.py
-â”‚   â”œâ”€â”€ multiplicative.py
-â”‚   â”œâ”€â”€ vigenere.py
-â”‚   â”œâ”€â”€ playfair.py
-â”‚   â”œâ”€â”€ affine.py
-â”‚   â”œâ”€â”€ hill.py
-â”‚   â”œâ”€â”€ rail_fence.py
-â”‚   â”œâ”€â”€ brute_force.py
-â”‚   â”œâ”€â”€ frequency_analysis.py
-â”‚   â””â”€â”€ cryptanalysis.py
-â”‚
-â”œâ”€â”€ ai_security/
-â”‚   â”œâ”€â”€ models/
-â”‚   â”‚   â””â”€â”€ url_detector.joblib
-â”‚   â”œâ”€â”€ phishing_email.csv
-â”‚   â””â”€â”€ url_dataset.csv
-â”‚
-â””â”€â”€ frontend/
-    â”œâ”€â”€ package.json
-    â”œâ”€â”€ index.html
-    â””â”€â”€ src/
-        â”œâ”€â”€ main.jsx
-        â”œâ”€â”€ App.jsx
-        â”œâ”€â”€ App.css
-        â”œâ”€â”€ index.css
-        â”œâ”€â”€ DashboardOverview.jsx
-        â”œâ”€â”€ DashboardOverview.css
-        â”œâ”€â”€ CryptanalysisLab.jsx
-        â”œâ”€â”€ CryptanalysisLab.css
-        â”œâ”€â”€ AIPerformanceLab.jsx
-        â”œâ”€â”€ AIPerformanceLab.css
-        â”œâ”€â”€ ModernCrypto.jsx
-        â”œâ”€â”€ ModernCrypto.css
-        â”œâ”€â”€ RSASection.jsx
-        â”œâ”€â”€ RSASection.css
-        â”œâ”€â”€ ElGamalSection.jsx
-        â”œâ”€â”€ ElGamalSection.css
-        â”œâ”€â”€ ECDHSection.jsx
-        â”œâ”€â”€ ECDHSection.css
-        â”œâ”€â”€ PhishingDetector.jsx
-        â”œâ”€â”€ PhishingDetector.css
-        â”œâ”€â”€ URLDetector.jsx
-        â”œâ”€â”€ URLDetector.css
-        â”œâ”€â”€ PasswordSecurity.jsx
-        â”œâ”€â”€ PasswordSecurity.css
-        â”œâ”€â”€ Hashing.jsx
-        â”œâ”€â”€ Hashing.css
-        â”œâ”€â”€ Signatures.jsx
-        â””â”€â”€ Signatures.css
-
----
-
-## Installation
-
-### 1. Create a Python Virtual Environment
-
-Run the following command:
-
-python -m venv .venv
-
-### 2. Activate the Environment
-
-On Windows PowerShell, run:
-
-.\.venv\Scripts\Activate.ps1
-
-### 3. Install Backend Dependencies
-
-pip install -r requirements.txt
-
-### 4. Install Frontend Dependencies
-
-Open a terminal and navigate to the frontend directory:
-
-cd frontend
-
-Then install the dependencies:
-
-npm install
-
----
-
-## Running the Application
-
-Run the backend and frontend in separate terminals.
-
-### Backend
-
-From the project root directory, run:
-
-uvicorn api:app --reload
-
-The backend will be available at:
-
-http://127.0.0.1:8000
-
-Interactive API documentation:
-
-http://127.0.0.1:8000/docs
-
-### Frontend
-
-Open another terminal and run:
-
-cd frontend
-npm run dev
-
-Open the local address displayed by Vite, usually:
-
-http://localhost:5173
+|-- api.py
+|-- app.py
+|-- requirements.txt
+|-- README.md
+|-- classical_crypto/
+|-- modern_crypto/
+|-- ai_security/
+|   |-- models/url_detector.joblib
+|   |-- phishing_email.csv
+|   `-- url_dataset.csv
+|-- tests/
+`-- frontend/
+    |-- package.json
+    |-- package-lock.json
+    `-- src/
+```
 
 ---
 
@@ -398,11 +349,13 @@ Important files include:
 - ai_security/url_dataset.csv
 - ai_security/models/url_detector.joblib
 
-The pre-trained URL model artifact allows the application to use the saved model without retraining it every time.
+The pre-trained URL model artifact allows the application to use the saved model without retraining it every time. The shareable project archive includes both CSV datasets: the phishing dataset is required for email analysis, and the URL dataset is required only if the URL model needs to be retrained.
 
-The datasets are needed when reproducing the corresponding training and evaluation workflows.
+The phishing dataset contains email text; handle and share it according to your institution's data and privacy requirements.
 
-Large datasets are excluded from Git through .gitignore to avoid unnecessarily increasing repository size. Anyone reproducing the experiments must provide the required dataset files locally.
+Large datasets are excluded from Git through .gitignore to avoid unnecessarily increasing repository size. They are included in the prepared ZIP so classmates can run the AI features without obtaining separate files.
+
+The URL model artifact was serialized with scikit-learn **1.9.1**. Install dependencies from `requirements.txt` in a fresh virtual environment before loading it; using a different scikit-learn version may produce compatibility warnings or invalid results.
 
 ---
 
@@ -413,6 +366,8 @@ Large datasets are excluded from Git through .gitignore to avoid unnecessarily i
 - High evaluation scores do not guarantee detection of every real-world phishing email or malicious URL.
 - Classical ciphers are educational examples and are not secure for modern communication.
 - Cryptographic demonstrations should not be treated as substitutes for carefully reviewed production implementations.
+- The ElGamal implementation uses a simplified 256-bit educational setup and is not suitable for real-world security.
+- ECDH derives a shared key but does not authenticate the peer; applications need a separate authenticated key-exchange protocol.
 - The application should not be used as the sole protection against cybersecurity threats.
 
 ---
@@ -429,38 +384,56 @@ CipherScope AI aims to provide a practical and interactive learning experience b
 - Malicious URL classification
 - Machine-learning model evaluation
 
-**CipherScope AI â€” Explore Cryptography. Analyze Threats. Understand Security.**
+**CipherScope AI — Explore Cryptography. Analyze Threats. Understand Security.**
+
+## Academic Deliverables
+
+- [Bilingual project report (Markdown)](docs/PROJECT_REPORT_BILINGUAL.md)
+- [Bilingual presentation (PowerPoint)](docs/CipherScopeAI_Presentation_Bilingual.pptx)
+
+Before submission, fill in the course, instructor, and team details in the report and slides. The assignment requires teams of 5–8 students unless the instructor approves an exception.
+
+---
 
 ## Testing & Quality Assurance
 
 ### Backend System Audit
-- 37 tests passed
-- 0 failures
+- 37 backend checks passed
+- Frontend production build passed as a separate quality check
+
+### Python Regression Tests
+- 27 tests passed
 
 ### Frontend End-to-End Testing
-- 26 tests passed
-- 0 failures
+- 29 tests passed
 - Automated using Playwright with Chromium.
 
 ### Test Coverage
 - Application loading and navigation
 - Classical Cryptography: 8 ciphers, Brute Force and Frequency Analysis
 - Modern Cryptography: AES, ChaCha20, DES, RSA, ElGamal and ECDH
+- Invalid symmetric keys, wrong keys and tampered authenticated ciphertext
 - Digital Signatures: RSA, ECDSA and Ed25519
 - Password Security and Hashing
 - AI Phishing Detection
 - Malicious URL Detection
+- Validation/test split integrity and domain-disjoint URL evaluation
+- Per-model phishing confusion matrices (TP, TN, FP and FN)
 
 ### Test Summary
 
 | Test Suite | Passed | Failed |
 |---|---:|---:|
 | Backend System Audit | 37 | 0 |
-| Frontend E2E Tests | 26 | 0 |
-| **Total** | **63** | **0** |
+| Python Regression Tests | 27 | 0 |
+| Frontend E2E Tests | 29 | 0 |
+| **Total automated tests** | **93** | **0** |
 
-All currently implemented automated tests passed successfully.
+All currently implemented automated tests passed successfully. ESLint and the frontend production build are tracked separately as quality checks.
 
 ### Run Tests
 - Backend: `python tests/full_system_audit.py`
-- Frontend: `npx playwright test`
+- Python regression tests: `python -m pytest tests -q`
+- Frontend lint: from `frontend`, run `npm run lint`
+- Frontend production build: from `frontend`, run `npm run build`
+- Frontend E2E: from `frontend`, run `npx playwright test`

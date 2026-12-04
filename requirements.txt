@@ -7,3 +7,4 @@ pycryptodome
 tldextract==5.4.0
 fastapi
 uvicorn
+pytest

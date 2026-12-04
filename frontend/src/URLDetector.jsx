@@ -52,14 +52,10 @@ export default function URLDetector() {
     setResult(null);
 
     try {
-      const normalizedURL = /^https?:\/\//i.test(value)
-        ? value
-        : `https://${value}`;
-
       const response = await fetch(`${API}/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: normalizedURL })
+        body: JSON.stringify({ url: value })
       });
 
       const contentType = response.headers.get("content-type") || "";
@@ -89,7 +85,9 @@ export default function URLDetector() {
   };
 
   const label = String(result?.label || result?.result || result?.prediction || "");
-  const isMalicious = /malicious|phishing|suspicious|unsafe|high risk/i.test(label);
+  const assessmentStatus = result?.assessment_status || "safe";
+  const isMalicious = assessmentStatus === "unsafe";
+  const hasConflictingSignals = assessmentStatus === "conflict";
   const score = Number(result?.risk_score);
   const mlLabel = String(result?.ml_prediction || "Not Available");
   const mlPhishing = Number(result?.ml_phishing_probability);
@@ -155,8 +153,8 @@ export default function URLDetector() {
 
           {result && (
             <div className="url-result-content">
-              <div className={`url-verdict ${isMalicious ? "unsafe" : "safe"}`}>
-                {isMalicious ? <ShieldAlert size={27} /> : <ShieldCheck size={27} />}
+              <div className={`url-verdict ${isMalicious ? "unsafe" : hasConflictingSignals ? "uncertain" : "safe"}`}>
+                {isMalicious || hasConflictingSignals ? <ShieldAlert size={27} /> : <ShieldCheck size={27} />}
                 <div>
                   <span>Detection Result</span>
                   <strong>{label || "Unknown"}</strong>
@@ -165,7 +163,7 @@ export default function URLDetector() {
 
               <div className="url-score">
                 <div>
-                  <span>Risk Score</span>
+                  <span>Rule-based Risk Score</span>
                   <strong>{Number.isFinite(score) ? `${score.toFixed(1)} / 100` : "N/A"}</strong>
                 </div>
                 {Number.isFinite(score) && (
@@ -174,10 +172,24 @@ export default function URLDetector() {
                   </div>
                 )}
               </div>
+              {hasConflictingSignals && (
+                <p className="url-assessment-note" role="status">
+                  {result.registered_domain && result.assessment_label?.startsWith("Recognized domain")
+                    ? `The URL-pattern model flagged ${result.registered_domain}, a recognized provider domain. This may be a false positive; still verify the final destination and page.`
+                    : "The URL rules and pattern-based model disagree. Verify the registered domain, redirects, and page before proceeding."}
+                </p>
+              )}
+              {isMalicious && result.signals_disagree && (
+                <p className="url-assessment-note" role="status">
+                  The URL safety rules detected a suspicious host pattern that the
+                  URL-pattern model did not flag. Treat the rule warning seriously
+                  and verify the destination independently.
+                </p>
+              )}
               <div className="url-ai-result">
   <div className="url-panel-title">
     <ShieldCheck size={19} />
-    <h2>AI Machine Learning Analysis</h2>
+    <h2>URL Pattern Model Signal</h2>
   </div>
 
   <div className={`url-verdict ${isMLMalicious ? "unsafe" : "safe"}`}>
@@ -188,7 +200,7 @@ export default function URLDetector() {
     )}
 
     <div>
-      <span>AI Prediction</span>
+      <span>Raw model prediction (experimental)</span>
       <strong>{mlLabel}</strong>
     </div>
   </div>
@@ -197,12 +209,16 @@ export default function URLDetector() {
 
   <div className="url-score">
     <div>
-      <span>Phishing Probability</span>
+      <span>Raw phishing model score</span>
       <strong>
         {Number.isFinite(mlPhishing) ? `${mlPhishing}%` : "N/A"}
       </strong>
     </div>
   </div>
+  <p className="url-model-disclaimer">
+    Model scores are not calibrated probabilities and do not check domain reputation,
+    page content, or redirect destinations.
+  </p>
 
   <div className="url-score">
     <div>
@@ -239,7 +255,7 @@ export default function URLDetector() {
           <div>
             <span className="url-eyebrow">MODEL EVALUATION</span>
             <h2>URL Detection Model Benchmark</h2>
-            <p>Performance comparison using the same held-out test split.</p>
+            <p>Test metrics after model selection on a separate validation split.</p>
           </div>
           <span className="url-benchmark-count">
             {comparison.length} Models Evaluated
@@ -255,6 +271,7 @@ export default function URLDetector() {
         ) : (
           <>
             <div className="url-benchmark-table-wrap">
+              <p className="url-table-scroll-hint">Swipe horizontally to see all benchmark metrics.</p>
               <table className="url-benchmark-table">
                 <thead>
                   <tr>
@@ -263,6 +280,7 @@ export default function URLDetector() {
                     <th>Precision</th>
                     <th>Recall</th>
                     <th>F1 Score</th>
+                    <th>Validation F1</th>
                     <th>ROC-AUC</th>
                   </tr>
                 </thead>
@@ -276,7 +294,7 @@ export default function URLDetector() {
                         <div className="url-model-name">
                           <strong>{item.model}</strong>
                           {item.model === bestModel && (
-                            <span className="url-best-label">BEST F1</span>
+                            <span className="url-best-label">SELECTED BY VAL F1</span>
                           )}
                         </div>
                       </td>
@@ -286,6 +304,7 @@ export default function URLDetector() {
                       <td className="url-f1-cell">
                         {(item.f1_score * 100).toFixed(2)}%
                       </td>
+                      <td>{(item.validation_f1_score * 100).toFixed(2)}%</td>
                       <td>{(item.roc_auc * 100).toFixed(2)}%</td>
                     </tr>
                   ))}
@@ -299,8 +318,9 @@ export default function URLDetector() {
               <span><span>Split:</span> <strong>{splitStrategy}</strong></span>
             </div>
             <p className="url-benchmark-note">
-              Metrics are based on the saved model evaluation. Results are dataset-dependent
-              and do not guarantee real-world detection accuracy.
+              The selected model is chosen by Validation F1. Metrics use the
+              untouched grouped test split. Results are dataset-dependent and
+              do not guarantee real-world detection accuracy.
             </p>
           </>
         )}

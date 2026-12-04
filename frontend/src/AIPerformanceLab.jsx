@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip
@@ -19,13 +19,15 @@ function MetricTable({ title, rows, type }) {
         ["Accuracy", "Accuracy"],
         ["Precision", "Precision"],
         ["Recall", "Recall"],
-        ["F1 Score", "F1 Score"]
+        ["F1 Score", "F1 Score"],
+        ["Validation F1", "Validation F1 Score"]
       ]
     : [
         ["Accuracy", "accuracy"],
         ["Precision", "precision"],
         ["Recall", "recall"],
         ["F1 Score", "f1_score"],
+        ["Validation F1", "validation_f1_score"],
         ["ROC AUC", "roc_auc"]
       ];
 
@@ -37,10 +39,12 @@ function MetricTable({ title, rows, type }) {
   const modelName = (row) =>
     row.Model || row.model || row.name || "Model";
 
-  const score = (row) =>
-    Number(row[isPhishing ? "F1 Score" : "f1_score"]) || 0;
+  const validationScore = (row) =>
+    Number(row[isPhishing ? "Validation F1 Score" : "validation_f1_score"]) || 0;
 
-  const best = [...rows].sort((a, b) => score(b) - score(a))[0];
+  const best = rows.find((row) => row.Selected ?? row.selected) ||
+    [...rows].sort((a, b) => validationScore(b) - validationScore(a))[0];
+  const bestScoreKey = isPhishing ? "Validation F1 Score" : "validation_f1_score";
 
   return (
     <section className="aipl-panel">
@@ -56,14 +60,15 @@ function MetricTable({ title, rows, type }) {
         <div className="aipl-best">
           <Award size={19} />
           <div>
-            <small>TOP MODEL BY F1 SCORE</small>
+            <small>SELECTED BY VALIDATION F1</small>
             <strong>{modelName(best)}</strong>
           </div>
-          <b>{getValue(best, isPhishing ? "F1 Score" : "f1_score")}</b>
+          <b>{getValue(best, bestScoreKey)}</b>
         </div>
       )}
 
       <div className="aipl-table-wrap">
+        <p className="aipl-table-scroll-hint">Swipe horizontally to see all benchmark metrics.</p>
         <table className="aipl-table">
           <thead>
             <tr>
@@ -75,7 +80,7 @@ function MetricTable({ title, rows, type }) {
             {rows.map((row, index) => (
               <tr key={`${modelName(row)}-${index}`}>
                 <td>{modelName(row)}</td>
-                {metrics.map(([label, key]) => (
+                {metrics.map(([, key]) => (
                   <td key={key}>{getValue(row, key)}</td>
                 ))}
               </tr>
@@ -126,13 +131,10 @@ export default function AIPerformanceLab() {
   const [phishing, setPhishing] = useState([]);
   const [urls, setUrls] = useState([]);
   const [urlInfo, setUrlInfo] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const loadData = async () => {
-    setLoading(true);
-    setError("");
-
     try {
       const [phishingResponse, urlResponse] = await Promise.all([
         fetch(`${API}/phishing/models`),
@@ -162,9 +164,11 @@ export default function AIPerformanceLab() {
     }
   };
 
-  useEffect(() => {
+  const refreshData = () => {
+    setLoading(true);
+    setError("");
     loadData();
-  }, []);
+  };
 
   const totalModels = phishing.length + urls.length;
 
@@ -177,20 +181,21 @@ export default function AIPerformanceLab() {
           <h2>AI Performance Lab</h2>
           <p>Evaluate, compare and understand the performance of your threat detection models.</p>
         </div>
-        <button className="aipl-refresh" onClick={loadData} disabled={loading}>
-          <RefreshCw size={16} /> Refresh
+        <button className="aipl-refresh" onClick={refreshData} disabled={loading}>
+          <RefreshCw size={16} />
+          {loading ? "Evaluating..." : totalModels ? "Refresh Results" : "Run Benchmark"}
         </button>
       </section>
 
       {error && (
         <div className="aipl-error">
           <AlertTriangle size={18} /> {error}
-          <button onClick={loadData}>Try again</button>
+          <button onClick={refreshData}>Try again</button>
         </div>
       )}
 
       {loading ? (
-        <div className="aipl-loading"><RefreshCw size={22} /> Loading model benchmarks...</div>
+        <div className="aipl-loading"><RefreshCw size={22} /> Evaluating model benchmarks...</div>
       ) : (
         <>
           <div className="aipl-stats">
@@ -234,15 +239,19 @@ export default function AIPerformanceLab() {
           )}
 
           {totalModels === 0 && !error && (
-            <div className="aipl-info">No benchmark results are currently available.</div>
+            <div className="aipl-info">
+              Run the benchmark when you want to compare model performance.
+            </div>
           )}
 
           <div className="aipl-note">
             <strong>How to read these results</strong>
-            <p>Metrics are reported by the backend model evaluation endpoints. Higher scores indicate stronger performance for that metric. This page compares model candidates; it does not represent a historical before-and-after experiment.</p>
+            <p>Models are selected by validation F1; displayed performance metrics use the untouched test split. Phishing messages used interactively come from a separate 12,000-message training sample. The corpus is primarily English and has no source grouping or independent external validation.</p>
           </div>
         </>
       )}
     </div>
   );
 }
+
+

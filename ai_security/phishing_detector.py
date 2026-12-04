@@ -1,7 +1,10 @@
 
+from functools import lru_cache
 from pathlib import Path
+
 import pandas as pd
 
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
@@ -65,40 +68,131 @@ def build_models():
     return {
         "Logistic Regression": LogisticRegression(max_iter=1000),
         "Naive Bayes": MultinomialNB(),
-        "Linear SVM": LinearSVC()
+        "Linear SVM": CalibratedClassifierCV(
+            estimator=LinearSVC(),
+            method="sigmoid",
+            cv=3,
+            ensemble=False
+        )
     }
 
 
-def train_and_evaluate():
-    data = load_data()
+def split_training_data(data):
+    features = data["text_combined"]
+    labels = data["label"]
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        data["text_combined"],
-        data["label"],
-        test_size=0.30,
+    X_train_validation, X_test, y_train_validation, y_test = train_test_split(
+        features,
+        labels,
+        test_size=0.20,
         random_state=42,
-        stratify=data["label"]
+        stratify=labels
+    )
+    X_train, X_validation, y_train, y_validation = train_test_split(
+        X_train_validation,
+        y_train_validation,
+        test_size=0.25,
+        random_state=43,
+        stratify=y_train_validation
     )
 
+    return X_train, X_validation, X_test, y_train, y_validation, y_test
+
+
+@lru_cache(maxsize=1)
+def prepare_training_data():
+    return split_training_data(load_data())
+
+
+def train_model_by_name(name):
+    models = build_models()
+    if name not in models:
+        raise ValueError(f"Unsupported phishing model: {name}")
+
+    X_train, X_validation, _, y_train, y_validation, _ = prepare_training_data()
+    training_data = pd.concat([X_train, X_validation])
+    training_labels = pd.concat([y_train, y_validation])
+    training_data = training_labels.to_frame(name="label").assign(
+        text_combined=training_data
+    ).groupby(
+        "label",
+        group_keys=False
+    ).sample(n=6000, random_state=42)
+    vectorizer = TfidfVectorizer(
+        ngram_range=(1, 2),
+        max_features=50000,
+        min_df=2,
+        sublinear_tf=True
+    )
+    X_train_features = vectorizer.fit_transform(
+        training_data["text_combined"]
+    )
+    classifier = models[name]
+    classifier.fit(X_train_features, training_data["label"])
+
+    return Pipeline([
+        ("tfidf", vectorizer),
+        ("classifier", classifier)
+    ])
+
+
+def train_and_evaluate():
+    (
+        X_train,
+        X_validation,
+        X_test,
+        y_train,
+        y_validation,
+        y_test
+    ) = prepare_training_data()
+    selection_vectorizer = TfidfVectorizer(
+        ngram_range=(1, 2),
+        max_features=50000,
+        min_df=2,
+        sublinear_tf=True
+    )
+    X_train_features = selection_vectorizer.fit_transform(X_train)
+    X_validation_features = selection_vectorizer.transform(X_validation)
+    validation_f1_scores = {}
+
+    for name, classifier in build_models().items():
+        print(f"Selecting {name} using validation data...")
+        classifier.fit(X_train_features, y_train)
+        validation_predictions = classifier.predict(X_validation_features)
+        validation_f1_scores[name] = f1_score(
+            y_validation,
+            validation_predictions,
+            pos_label="phishing",
+            zero_division=0
+        )
+
+    selected_model_name = max(
+        validation_f1_scores,
+        key=validation_f1_scores.get
+    )
+    X_train_validation = pd.concat([X_train, X_validation])
+    y_train_validation = pd.concat([y_train, y_validation])
+    final_vectorizer = TfidfVectorizer(
+        ngram_range=(1, 2),
+        max_features=50000,
+        min_df=2,
+        sublinear_tf=True
+    )
+    X_train_validation_features = final_vectorizer.fit_transform(
+        X_train_validation
+    )
+    X_test_features = final_vectorizer.transform(X_test)
     results = []
     trained_models = {}
 
     for name, classifier in build_models().items():
-
-        print(f"Training {name}...")
-
+        print(f"Final evaluation for {name}...")
+        classifier.fit(X_train_validation_features, y_train_validation)
         model = Pipeline([
-            ("tfidf", TfidfVectorizer(
-                ngram_range=(1, 2),
-                max_features=50000,
-                min_df=2,
-                sublinear_tf=True
-            )),
+            ("tfidf", final_vectorizer),
             ("classifier", classifier)
         ])
-
-        model.fit(X_train, y_train)
-        predictions = model.predict(X_test)
+        predictions = classifier.predict(X_test_features)
         cm = confusion_matrix(
             y_test,
             predictions,
@@ -133,6 +227,10 @@ def train_and_evaluate():
                     zero_division=0
                 ), 4
             ),
+            "Validation F1 Score": round(
+                float(validation_f1_scores[name]), 4
+            ),
+            "Selected": name == selected_model_name,
             "True Negative": int(tn),
             "False Positive": int(fp),
             "False Negative": int(fn),
@@ -150,10 +248,8 @@ def train_model():
     print("\nMODEL COMPARISON")
     print(results.to_string(index=False))
 
-    return models["Logistic Regression"]
-
-import math
-
+    selected = results.loc[results["Selected"]]
+    return models[selected.iloc[0]["Model"]]
 
 def explain_message(model, message, top_n=8):
     """
@@ -167,8 +263,11 @@ def explain_message(model, message, top_n=8):
     message_vector = vectorizer.transform([message])
     feature_names = vectorizer.get_feature_names_out()
 
+    if isinstance(classifier, CalibratedClassifierCV):
+        classifier = classifier.calibrated_classifiers_[0].estimator
+
     if hasattr(classifier, "coef_"):
-        # Logistic Regression or Linear SVM
+        # Logistic Regression or calibrated Linear SVM
         weights = classifier.coef_[0]
 
         if classifier.classes_[1] != "phishing":
@@ -235,30 +334,9 @@ def predict_message(model, message):
 
     classifier = model.named_steps["classifier"]
 
-    if hasattr(classifier, "predict_proba"):
-
-        probabilities = model.predict_proba([message])[0]
-        classes = classifier.classes_
-
-        scores = dict(zip(classes, probabilities))
-        phishing_score = float(scores.get("phishing", 0))
-
-    elif hasattr(classifier, "decision_function"):
-
-        decision = float(model.decision_function([message])[0])
-
-        decision = max(-500, min(500, decision))
-        raw_score = 1 / (1 + math.exp(-decision))
-
-        classes = classifier.classes_
-
-        if classes[1] == "phishing":
-            phishing_score = raw_score
-        else:
-            phishing_score = 1 - raw_score
-
-    else:
-        phishing_score = 0.0
+    probabilities = model.predict_proba([message])[0]
+    scores = dict(zip(classifier.classes_, probabilities))
+    phishing_score = float(scores["phishing"])
 
     explanation = explain_message(model, message)
 

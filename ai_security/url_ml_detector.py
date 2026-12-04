@@ -54,6 +54,55 @@ def get_domain_group(url):
     return hostname.lower()
 
 
+def split_grouped_data(X, y, groups):
+    test_splitter = StratifiedGroupKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=42
+    )
+    train_validation_indices, test_indices = next(
+        test_splitter.split(X, y, groups)
+    )
+
+    train_validation_groups = groups.iloc[train_validation_indices]
+    validation_splitter = StratifiedGroupKFold(
+        n_splits=4,
+        shuffle=True,
+        random_state=43
+    )
+    train_relative_indices, validation_relative_indices = next(
+        validation_splitter.split(
+            X.iloc[train_validation_indices],
+            y.iloc[train_validation_indices],
+            train_validation_groups
+        )
+    )
+    train_indices = train_validation_indices[train_relative_indices]
+    validation_indices = train_validation_indices[validation_relative_indices]
+
+    for split_name, indices in (
+        ("training", train_indices),
+        ("validation", validation_indices),
+        ("test", test_indices)
+    ):
+        if y.iloc[indices].nunique() != 2:
+            raise ValueError(
+                f"The URL {split_name} split must contain both classes."
+            )
+
+    train_groups = set(groups.iloc[train_indices])
+    validation_groups = set(groups.iloc[validation_indices])
+    test_groups = set(groups.iloc[test_indices])
+    if (
+        train_groups & validation_groups
+        or train_groups & test_groups
+        or validation_groups & test_groups
+    ):
+        raise ValueError("Registered domains overlap between URL data splits.")
+
+    return train_indices, validation_indices, test_indices
+
+
 def train_and_save():
 
     print("Loading URL dataset...")
@@ -108,34 +157,21 @@ def train_and_save():
 
     print("\nUnique domains:", groups.nunique())
 
-    # Keep URLs from the same registered domain
-    # together in either training or testing.
-    splitter = StratifiedGroupKFold(
-        n_splits=5,
-        shuffle=True,
-        random_state=42
+    train_indices, validation_indices, test_indices = split_grouped_data(
+        X,
+        y,
+        groups
     )
-
-    train_indices, test_indices = next(
-        splitter.split(X, y, groups)
-    )
-
     X_train = X.iloc[train_indices]
+    X_validation = X.iloc[validation_indices]
     X_test = X.iloc[test_indices]
-
     y_train = y.iloc[train_indices]
+    y_validation = y.iloc[validation_indices]
     y_test = y.iloc[test_indices]
 
     print("\nTraining samples:", len(X_train))
+    print("Validation samples:", len(X_validation))
     print("Testing samples:", len(X_test))
-
-    print(
-        "Overlapping domains:",
-        len(
-            set(groups.iloc[train_indices])
-            & set(groups.iloc[test_indices])
-        )
-    )
 
     models = {
 
@@ -162,26 +198,43 @@ def train_and_save():
         ])
     }
 
-    results = {}
-
-    best_model = None
-    best_model_name = None
-    best_f1 = -1
+    validation_f1_scores = {}
 
     for name, model in models.items():
 
-        print(f"\nTraining {name}...")
-
+        print(f"\nSelecting {name} using validation data...")
         model.fit(X_train, y_train)
+        validation_predictions = model.predict(X_validation)
+        validation_f1_scores[name] = f1_score(
+            y_validation,
+            validation_predictions,
+            zero_division=0
+        )
+        print(
+            f"{name} validation F1: "
+            f"{validation_f1_scores[name]:.4f}"
+        )
 
+    best_model_name = max(
+        validation_f1_scores,
+        key=validation_f1_scores.get
+    )
+    train_validation_indices = list(train_indices) + list(validation_indices)
+    X_train_validation = X.iloc[train_validation_indices]
+    y_train_validation = y.iloc[train_validation_indices]
+
+    final_models = {}
+    for name in models:
+        final_model = models[name]
+        final_model.fit(X_train_validation, y_train_validation)
+        final_models[name] = final_model
+
+    results = {}
+    for name, model in final_models.items():
         predictions = model.predict(X_test)
-
         probabilities = model.predict_proba(X_test)[:, 1]
-
         metrics = {
-            "accuracy": accuracy_score(
-                y_test, predictions
-            ),
+            "accuracy": accuracy_score(y_test, predictions),
             "precision": precision_score(
                 y_test, predictions, zero_division=0
             ),
@@ -191,28 +244,19 @@ def train_and_save():
             "f1_score": f1_score(
                 y_test, predictions, zero_division=0
             ),
-            "roc_auc": roc_auc_score(
-                y_test, probabilities
-            )
+            "roc_auc": roc_auc_score(y_test, probabilities),
+            "validation_f1_score": validation_f1_scores[name],
+            "selected": name == best_model_name
         }
-
         results[name] = metrics
 
-        print(f"\n{name} results:")
-
+        print(f"\n{name} untouched test results:")
         for metric, value in metrics.items():
-            print(f"{metric}: {value:.4f}")
+            print(f"{metric}: {value}")
 
-        print("\nConfusion Matrix:")
-
-        print(confusion_matrix(
-            y_test,
-            predictions,
-            labels=[0, 1]
-        ))
-
-        print("\nClassification Report:")
-
+        print("\nTest Confusion Matrix:")
+        print(confusion_matrix(y_test, predictions, labels=[0, 1]))
+        print("\nTest Classification Report:")
         print(classification_report(
             y_test,
             predictions,
@@ -221,11 +265,7 @@ def train_and_save():
             zero_division=0
         ))
 
-        if metrics["f1_score"] > best_f1:
-
-            best_f1 = metrics["f1_score"]
-            best_model = model
-            best_model_name = name
+    best_model = final_models[best_model_name]
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -238,16 +278,21 @@ def train_and_save():
             0: "Legitimate",
             1: "Phishing"
         },
-        "split_strategy": "StratifiedGroupKFold",
-        "n_splits": 5
+        "split_strategy": (
+            "StratifiedGroupKFold by registered domain: "
+            "60% train, 20% validation, 20% test"
+        ),
+        "selection_metric": "validation_f1_score",
+        "test_metrics_are_final": True
     }
 
     joblib.dump(artifact, MODEL_PATH)
+    best_validation_f1 = validation_f1_scores[best_model_name]
 
     print("\n================================")
     print("Training completed!")
     print("Best model:", best_model_name)
-    print("Best F1-score:", round(best_f1, 4))
+    print("Best validation F1-score:", round(best_validation_f1, 4))
     print("Saved model to:", MODEL_PATH)
     print("================================")
 

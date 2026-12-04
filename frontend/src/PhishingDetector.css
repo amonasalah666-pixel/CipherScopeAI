@@ -438,6 +438,9 @@
   background: #111c2a;
   border: 1px solid #29394b;
   border-radius: 14px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .phishing-benchmark-header {
@@ -480,9 +483,17 @@
 
 .phishing-benchmark-table-wrap {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid #29394b;
   border-radius: 9px;
+}
+
+.phishing-table-scroll-hint {
+  display: none;
 }
 
 .phishing-benchmark-table {
@@ -533,9 +544,104 @@
   margin: 15px 0 0;
 }
 
+.phishing-confusion-matrices {
+  margin-top: 24px;
+}
+
+.phishing-confusion-matrices h3 {
+  margin: 0 0 6px;
+  color: #e7edf5;
+  font-size: 15px;
+}
+
+.phishing-confusion-matrices > p {
+  margin: 0 0 12px;
+  color: #8d9aab;
+  font-size: 12px;
+}
+
+.phishing-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.phishing-matrix-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #29394b;
+  border-radius: 9px;
+  background: #0b1420;
+}
+
+.phishing-matrix-card h4 {
+  margin: 0 0 10px;
+  color: #36d6a0;
+  font-size: 13px;
+}
+
+.phishing-matrix-card table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 11px;
+}
+
+.phishing-matrix-card th,
+.phishing-matrix-card td {
+  padding: 9px 6px;
+  border: 1px solid #29394b;
+}
+
+.phishing-matrix-card th {
+  color: #aab7c7;
+  font-weight: 600;
+}
+
+.phishing-matrix-card td {
+  color: #e7edf5;
+  font-weight: 700;
+}
+
+.phishing-matrix-card .phishing-matrix-correct {
+  color: #36d6a0;
+}
+
+.phishing-matrix-card .phishing-matrix-error {
+  color: #ff8585;
+}
+
 .phishing-benchmark-error {
   color: #ff7b7b;
   font-size: 13px;
+}
+
+.phishing-benchmark-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.phishing-benchmark-button {
+  padding: 8px 11px;
+  color: #071a15;
+  background: #36d6a0;
+  border: none;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.phishing-benchmark-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 640px) {
+  .phishing-benchmark-actions {
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 700px) {
@@ -545,5 +651,14 @@
 
   .phishing-benchmark-header {
     flex-direction: column;
+  }
+
+  .phishing-table-scroll-hint {
+    display: block;
+    margin: 0;
+    padding: 9px 12px;
+    color: #8d9aab;
+    background: #0b1420;
+    font-size: 11px;
   }
 }

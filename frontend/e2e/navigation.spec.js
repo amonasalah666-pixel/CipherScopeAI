@@ -22,6 +22,12 @@ test('All main navigation sections open correctly', async ({ page }) => {
     await expect(
       page.getByRole('heading', { name: section.heading, exact: true }).first()
     ).toBeVisible();
+
+    if (section.name === 'AI Performance Lab') {
+      await expect(
+        page.getByRole('button', { name: 'Run Benchmark', exact: true })
+      ).toBeVisible();
+    }
   }
 });
 

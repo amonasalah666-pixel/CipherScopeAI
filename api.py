@@ -1,4 +1,6 @@
-﻿from classical_crypto.frequency_analysis import frequency_analysis
+﻿import logging
+
+from classical_crypto.frequency_analysis import frequency_analysis
 from classical_crypto.brute_force import caesar_brute_force
 from fastapi import FastAPI, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +20,7 @@ app = FastAPI(
     description="Backend API for CipherScope AI Security Platform",
     version="1.0.0"
 )
+logger = logging.getLogger(__name__)
 
 app.add_middleware(
     CORSMiddleware,
@@ -885,7 +888,10 @@ import pandas as pd
 from pathlib import Path as FilePath
 from functools import lru_cache
 from ai_security.url_detector import analyze_url
-from ai_security.url_features import extract_url_features
+from ai_security.url_features import (
+    RECOGNIZED_PROVIDER_DOMAINS,
+    extract_url_features,
+)
 from ai_security.url_ml_detector import train_and_save
 
 
@@ -912,17 +918,11 @@ class URLAnalysisRequest(BaseModel):
 @app.post("/api/security/url/analyze")
 def analyze_url_api(request: URLAnalysisRequest):
     try:
-        # Existing rule-based analysis
         rule_result = analyze_url(request.url)
-
-        # Extract the same features used during training
         features = extract_url_features(request.url)
-
-        # Load the trained ML model
         artifact = get_cached_url_model()
         model = artifact["model"]
 
-        # Keep the exact feature order used during training
         X = pd.DataFrame(
             [features],
             columns=artifact["feature_columns"]
@@ -931,17 +931,38 @@ def analyze_url_api(request: URLAnalysisRequest):
         prediction = int(model.predict(X)[0])
         probabilities = model.predict_proba(X)[0]
 
-        ml_label = artifact["label_mapping"][prediction]
+        ml_model_prediction = artifact["label_mapping"][prediction]
+        is_recognized_provider = (
+            rule_result["registered_domain"] in RECOGNIZED_PROVIDER_DOMAINS
+        )
+        rule_label = rule_result["label"]
+        rule_flags_risk = rule_label in {"High Risk", "Suspicious"}
+        model_flags_phishing = ml_model_prediction == "Phishing"
+        signals_disagree = rule_flags_risk != model_flags_phishing
+        if rule_flags_risk:
+            assessment_label = rule_label
+            assessment_status = "unsafe"
+        elif ml_model_prediction == "Phishing":
+            assessment_label = (
+                "Recognized domain - verify page and redirects"
+                if is_recognized_provider
+                else "Conflicting signals - verify before proceeding"
+            )
+            assessment_status = "conflict"
+        else:
+            assessment_label = rule_label
+            assessment_status = "safe"
 
         return {
             "success": True,
             "url": request.url,
-
-            # Existing rule-based results
             **rule_result,
-
-            # Machine Learning results
-            "ml_prediction": ml_label,
+            "label": assessment_label,
+            "assessment_label": assessment_label,
+            "assessment_status": assessment_status,
+            "signals_disagree": signals_disagree,
+            "rule_based_label": rule_label,
+            "ml_prediction": ml_model_prediction,
             "ml_prediction_code": prediction,
             "ml_phishing_probability": round(
                 float(probabilities[1]) * 100, 2
@@ -950,16 +971,17 @@ def analyze_url_api(request: URLAnalysisRequest):
                 float(probabilities[0]) * 100, 2
             ),
             "ml_model_name": artifact["model_name"],
-
-            # Extracted URL features
             "features": features
         }
 
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
-
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+    except Exception:
+        logger.exception("URL analysis failed")
+        raise HTTPException(
+            status_code=503,
+            detail="URL analysis is temporarily unavailable. Check that the URL model is installed and try again."
+        )
 
 @app.get("/api/security/url/models")
 def get_url_models_api():
@@ -967,21 +989,25 @@ def get_url_models_api():
         artifact = get_cached_url_model()
         metrics = artifact.get("metrics", {})
 
-        comparison = [
-            {
+        comparison = []
+        for name, values in metrics.items():
+            comparison.append({
                 "model": name,
                 **{
-                    metric: float(value)
+                    metric: bool(value) if metric == "selected" else float(value)
                     for metric, value in values.items()
                 }
-            }
-            for name, values in metrics.items()
-        ]
+            })
 
         return {
             "success": True,
             "best_model": artifact.get("model_name"),
             "split_strategy": artifact.get("split_strategy"),
+            "selection_metric": artifact.get("selection_metric"),
+            "test_metrics_are_final": artifact.get(
+                "test_metrics_are_final",
+                False
+            ),
             "features_count": len(artifact.get("feature_columns", [])),
             "comparison": comparison
         }
@@ -1022,6 +1048,7 @@ def url_health_api():
 # AI Phishing Detection API
 
 from functools import lru_cache
+from threading import Lock
 from ai_security import phishing_detector
 
 
@@ -1031,26 +1058,54 @@ class PhishingAnalysisRequest(BaseModel):
 
 
 @lru_cache(maxsize=1)
-def get_cached_phishing_models():
+def _get_cached_phishing_models():
     return phishing_detector.train_and_evaluate()
+
+
+_phishing_models_lock = Lock()
+_phishing_analysis_model_cache = {}
+PHISHING_DATASET_UNAVAILABLE = (
+    "Phishing data is unavailable. Restore the provided "
+    "ai_security/phishing_email.csv dataset and try again."
+)
+
+
+def get_cached_phishing_models():
+    with _phishing_models_lock:
+        return _get_cached_phishing_models()
+
+
+def get_cached_phishing_model(name):
+    with _phishing_models_lock:
+        if name not in _phishing_analysis_model_cache:
+            _phishing_analysis_model_cache[name] = (
+                phishing_detector.train_model_by_name(name)
+            )
+        return _phishing_analysis_model_cache[name]
 
 
 @app.get("/api/security/phishing/health")
 def phishing_health_api():
-    try:
-        dataset_exists = phishing_detector.DATA_PATH.is_file()
-        return {
-            "success": True,
-            "available": dataset_exists,
-            "message": "Phishing detector is ready" if dataset_exists else "Dataset not found"
-        }
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+    dataset_exists = phishing_detector.DATA_PATH.is_file()
+    return {
+        "success": True,
+        "available": dataset_exists,
+        "message": (
+            "Phishing detector is ready"
+            if dataset_exists
+            else PHISHING_DATASET_UNAVAILABLE
+        )
+    }
 
 
 @app.get("/api/security/phishing/models")
 def get_phishing_models_api():
     try:
+        if not phishing_detector.DATA_PATH.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=PHISHING_DATASET_UNAVAILABLE
+            )
         models, results = get_cached_phishing_models()
 
         return {
@@ -1059,25 +1114,35 @@ def get_phishing_models_api():
             "comparison": results.to_dict(orient="records")
         }
 
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Phishing model evaluation failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Phishing model evaluation is unavailable. Check the dataset and try again."
+        )
 
 
 @app.post("/api/security/phishing/analyze")
 def analyze_phishing_api(request: PhishingAnalysisRequest):
     try:
-        models, results = get_cached_phishing_models()
-
         selected_model = request.model
 
-        if selected_model not in models:
+        if selected_model not in phishing_detector.build_models():
             raise HTTPException(
                 status_code=400,
                 detail="Unsupported model. Choose Logistic Regression, Naive Bayes, or Linear SVM."
             )
 
+        if not phishing_detector.DATA_PATH.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=PHISHING_DATASET_UNAVAILABLE
+            )
+
         analysis = phishing_detector.predict_message(
-            models[selected_model],
+            get_cached_phishing_model(selected_model),
             request.message
         )
 
@@ -1091,6 +1156,10 @@ def analyze_phishing_api(request: PhishingAnalysisRequest):
         raise
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+    except Exception:
+        logger.exception("Phishing message analysis failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Phishing analysis is unavailable. Check the dataset and try again."
+        )
 

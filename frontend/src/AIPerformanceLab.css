@@ -100,7 +100,8 @@
 .aipl-best small { color: #8cbab5; font-size: 9px; letter-spacing: 1px; }
 .aipl-best strong { font-size: 13px; }
 .aipl-best > b { color: #70dfc8; font-size: 17px; }
-.aipl-table-wrap { width: 100%; overflow-x: auto; }
+.aipl-table-wrap { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.aipl-table-scroll-hint { display: none; }
 .aipl-table { width: 100%; border-collapse: collapse; min-width: 520px; }
 .aipl-table th, .aipl-table td {
   padding: 12px 13px;
@@ -137,4 +138,5 @@
   .aipl-refresh { margin-left: 75px; }
   .aipl-stats { grid-template-columns: 1fr; }
   .aipl-panel, .aipl-info, .aipl-note { padding: 15px; }
+  .aipl-table-scroll-hint { display: block; margin: 0; padding: 9px 12px; color: #9aabc0; background: #0b1420; font-size: 11px; }
 }

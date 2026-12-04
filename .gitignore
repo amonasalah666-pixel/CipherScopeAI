@@ -23,3 +23,8 @@ frontend/playwright-report/
 frontend/test-results/
 
 tests/full_system_audit_backup.py
+
+# Local backup and review artifacts
+final_review_backup/
+frontend_lint_fix_backup/
+AIPerformanceLab_before_lint_fix.jsx

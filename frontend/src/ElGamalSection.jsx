@@ -5,7 +5,6 @@ import {
   UnlockKeyhole,
   Copy,
   RefreshCw,
-  ShieldCheck,
   AlertTriangle,
 } from "lucide-react";
 
@@ -271,3 +270,5 @@ export default function ElGamalSection() {
 }
 
 import './ElGamalSection.css';
+
+
